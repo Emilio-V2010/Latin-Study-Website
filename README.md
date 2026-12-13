@@ -1,15 +1,15 @@
 # Tabula
 
-Tabula is a free Latin practice website for students using Jenney's *First Year Latin*. It was made for Mr. Mulligan, a Latin teacher at STMA, and his students, and works for any Latin student. It covers all 60 chapters, and every practice question uses only the words and grammar from the chapters a student picks.
+Tabula is a free Latin practice website. Its main focus is translating and understanding how grammar works in Latin and in English. It was made for Mr. Mulligan, a Latin teacher at STMA, and his students. Any Latin student can use it, whatever textbook their school uses. Chapters follow Jenney's *First Year Latin*, and the dictionary has about 38,000 Latin words.
 
 ## What students can do
 
 Every practice page starts with a short lesson on the chapter's grammar, then goes straight into practice.
 
 - **Sentences:** translate Latin to English or English to Latin, with a step-by-step explanation of each sentence and new sentences generated on demand.
-- **Vocabulary:** flashcards, Learn, Type it, and Gender practice. A **Words** switch picks between **Jenney's words** (the chapter lists) and **All dictionary words** (new words from the full dictionary).
-- **Dictionary:** search about 36,000 Latin words by any form (*puellae*, *portābant*) or by English meaning. Words from Jenney's lists show their chapter, and **Practice its endings** drills that one word.
-- **Forms:** make noun, adjective, and verb forms. Checkboxes let a student practice only what they've learned so far: nouns, adjectives, or verbs; each declension and conjugation; each tense; active or passive voice; and indicative, imperative, or subjunctive mood. While practicing, it shows accuracy, how many are right, and how many in a row. Ending practice uses words from the dictionary that aren't in Jenney's lists, so students practice the pattern instead of a word they've memorized. **Noun or verb?** works the same way.
+- **Vocabulary:** flashcards, Learn, Type it, and Gender practice. By default it uses **all words** in the dictionary, most common first. The **Jenney's words** button switches to the chapter word lists.
+- **Dictionary:** search about 38,000 Latin words by any form (*puellae*, *portābant*) or by English meaning. Words from Jenney's lists show their chapter, and **Practice its endings** drills that one word.
+- **Forms:** make noun, adjective, and verb forms. Checkboxes let a student practice only what they've learned so far: nouns, adjectives, or verbs; each declension and conjugation; each tense; active or passive voice; and indicative, imperative, or subjunctive mood. While practicing, it shows accuracy, how many are right, and how many in a row. Ending practice (One form, Full chart, and Name it), Noun or verb?, and ending mistakes in Review and Test always use words that aren't in Jenney's lists. That way students have to read the ending instead of recognizing a word they already know.
 - **Cases:** name the case of a word and how it is used.
 - **Test:** a practice quiz with no hints.
 - **Review:** every wrong answer comes back until it is answered right.
@@ -51,7 +51,7 @@ All of the site's content lives inside `index.html`. To change something:
 ```
 Latin-Study-Website/
 ├── index.html           the whole website: layout, styles, word lists, sentences, and code
-├── dictionary.js        the full Latin dictionary used by the Dictionary page and new-word practice
+├── dictionary.js        the word data for the Dictionary page, Vocabulary, and new-word practice
 ├── vocabulary.js        a separate word list (not used by the site yet)
 ├── PROJECT-OUTLINE.md   our original project plan
 └── README.md            this file
