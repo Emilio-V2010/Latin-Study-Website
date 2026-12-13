@@ -7757,12 +7757,12 @@ const VIEWS = {
     const top = '<div class="above">' + wordsSeg() + vmSeg + (state.vm === 'learn' ? starTool : '') +
       seg('Card side', [['la','Latin first'],['en','English first']], state.cardDir) + '</div>';
     if (state.vm !== 'cards' && state.vstar && !vpool().filter(c => state.vm !== 'gender' || hasGender(c)).length){
-      return '<div class="above">' + vmSeg + starTool + '</div><div class="sheet"><p>No starred ' + (state.vm === 'gender' ? 'nouns' : 'words') + ' in ' + chName() + ' yet. ' + (state.vall ? 'Tap the ☆ on a flashcard to star it' : 'Tap the ☆ next to a word in the list below to star it') + ', or turn off Starred only.</p></div>' +
-        (state.vall ? '' : '<section class="terms"><h2>Chapter word list <small>(' + pool.length + ')</small></h2><div id="termlist">' + termRows() + '</div></section>');
+      return '<div class="above">' + wordsSeg() + vmSeg + starTool + '</div><div class="sheet"><p>No starred ' + (state.vm === 'gender' ? 'nouns' : 'words') + ' in ' + chName() + ' yet. ' + 'Tap the ☆ on a flashcard to star it' + ', or turn off Starred only.</p></div>' +
+        '';
     }
     if (state.vm === 'gender'){
       if (!G) startGender();
-      const topG = '<div class="above">' + vmSeg + starTool + '</div>';
+      const topG = '<div class="above">' + wordsSeg() + vmSeg + starTool + '</div>';
       if (!G.total) return topG + '<div class="sheet"><p>There are no nouns with a gender in ' + chName() + '.</p></div>';
       if (!G.ex) return topG + doneHTML('You got the gender of all ' + G.total + ' nouns.', 'Go again');
       return topG + '<p class="count learncount">' + G.done + ' of ' + G.total + ' right</p><div class="bar"><i style="width:' + (100 * G.done / G.total) + '%"></i></div>' + choiceHTML(G.ex);
@@ -7770,7 +7770,7 @@ const VIEWS = {
 
     if (state.vm === 'type'){
       if (!Y) startType();
-      const topT = '<div class="above">' + vmSeg + starTool + '</div>';
+      const topT = '<div class="above">' + wordsSeg() + vmSeg + starTool + '</div>';
       if (!Y.ex) return topT + doneHTML('You typed all ' + Y.total + ' words.', 'Type them again');
       return topT + '<p class="count learncount">' + Y.done + ' of ' + Y.total + ' typed correctly</p>' +
         '<div class="bar"><i style="width:' + (100 * Y.done / Y.total) + '%"></i></div>' + exHTML(Y.ex);
@@ -7814,10 +7814,7 @@ const VIEWS = {
         '<button type="button" class="tool" data-act="staronly" aria-pressed="' + C.starOnly + '">Starred only</button>' +
         '</div><div class="bar"><i style="width:' + (100 * (C.i + 1) / deck.length) + '%"></i></div>';
     }
-    return top + body + (state.vall ? '<p class="dnote">To look up a word, use the <button type="button" class="linkish" data-mode="dict">Dictionary</button>.</p>' : '<section class="terms"><h2>Chapter word list <small>(' + pool.length + ')</small></h2>' +
-      '<label class="sr" for="vsearch">Search the word list</label>' +
-      '<input id="vsearch" class="search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search Latin or English, like farm or puella" value="' + esc(VQ) + '">' +
-      '<div id="termlist">' + termRows() + '</div></section>');
+    return top + body;
   },
   cases(){
     if (!KD) startCases();
@@ -8842,6 +8839,14 @@ function dInfo(e){
   if (e[1] === 'ADJ') return !dAdjOk(e) ? '' : e[2] === 3 ? ', 3rd declension' : ', 1st/2nd declension';
   return '';
 }
+/* the search box under Vocabulary: any Latin or English word */
+function wordSearchHTML(){
+  loadDict();
+  return '<section class="terms"><h2>Search words</h2><label class="sr" for="dq">Search Latin or English words</label>' +
+    '<input id="dq" class="dq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search Latin or English, like puella or war" value="' + esc(D_Q) + '">' +
+    '<div id="dout" aria-live="polite">' + dictResults() + '</div></section>';
+}
+{ const f = VIEWS.vocab; VIEWS.vocab = function(){ const h = f.call(this); return h.includes('id="dq"') ? h : h + wordSearchHTML(); }; }
 VIEWS.dict = function(){
   loadDict();
   return '<div class="notes dictview"><h2>Dictionary</h2><label class="sr" for="dq">Search the dictionary</label><input id="dq" class="dq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search Latin or English" value="' + esc(D_Q) + '"><div id="dout" aria-live="polite">' + dictResults() + '</div></div>';
