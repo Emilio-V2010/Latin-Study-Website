@@ -387,7 +387,6 @@ footer p{margin:0; max-width:38rem}
 .gbroad{font-size:1.1rem}
 .gph{margin:1rem 0 .2rem}
 .gtolat{margin:1rem 0}
-.say{font:inherit; font-size:1rem; background:var(--paper); border:1px solid var(--line); border-radius:999px; padding:.1rem .5rem; margin-left:.4rem; cursor:pointer; vertical-align:middle}
 .desc dt{font-weight:700; margin-top:.4rem}
 .desc dd{margin:0 0 .3rem 1rem}
 .ctab{border-collapse:collapse; min-width:100%}
@@ -9254,7 +9253,7 @@ function gqHTML(q){
     inner = '<p class="gsent"' + (q.lang === 'la' ? ' lang="la"' : '') + '>' + q.words.map((t, i) => { let cls = 'gw';
       if (done && q.valid.includes(i)) cls += ' right'; else if (done && q.picked === String(i)) cls += ' wrong';
       return '<button type="button" class="' + cls + '" data-gw="' + i + '"' + (done ? ' disabled' : '') + '>' + esc(t.w) + '</button>' + esc(t.p); }).join(' ') +
-      (q.lang === 'la' ? ' <button type="button" class="say" data-say="' + esc(q.words.map(t => t.w).join(' ')) + '" aria-label="Hear it" title="Hear it">🔊</button>' : '') + '</p>';
+      '</p>';
     if (q.none) opts = '<div class="opts"><button type="button" class="opt' + (done && !q.valid.length ? ' right' : done && q.picked === 'none' ? ' wrong' : '') + '" data-gw="none"' + (done ? ' disabled' : '') + '>' + esc(q.none) + '</button></div>';
   } else {
     inner = '<p class="gsent">' + q.s + '</p>';
@@ -9336,7 +9335,7 @@ function parseHTML(){
         '<p>The sentence means: ' + esc(P.s.en) + '</p><p><button type="button" class="btn paper" data-act="pagain">Parse another word</button> <button type="button" class="btn quiet" data-act="pnew">New sentence</button></p></div>';
     }
   }
-  return '<section class="tablet"><div class="wax"><p class="task">Parse it</p><p class="gsent" lang="la">' + sent + ' <button type="button" class="say" data-say="' + esc(P.s.la) + '" aria-label="Hear it" title="Hear it">🔊</button></p></div></section>' + step;
+  return '<section class="tablet"><div class="wax"><p class="task">Parse it</p><p class="gsent" lang="la">' + sent + '</p></div></section>' + step;
 }
 function parseClick(t){
   const P = PZ; if (!P) return false;
@@ -9452,29 +9451,11 @@ function goalBox(){
 }
 { const f = VIEWS.progress; VIEWS.progress = function(){ return goalBox() + f.call(this); }; }
 
-/* ---------- Hear it: read Latin aloud with the browser's voice ---------- */
-const CAN_SPEAK = typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
-let LA_VOICE = null;
-function pickVoice(){ try { const vs = speechSynthesis.getVoices(); LA_VOICE = vs.find(v => /^la/i.test(v.lang)) || vs.find(v => /^it/i.test(v.lang)) || null; } catch (e) {} }
-if (CAN_SPEAK){ pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} }
-function speakLa(text){
-  if (!CAN_SPEAK) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(text).replace(/[^\p{L}\s.,?!]/gu, ' '));
-    if (LA_VOICE){ u.voice = LA_VOICE; u.lang = LA_VOICE.lang; } else u.lang = 'it-IT';
-    u.rate = 0.85; speechSynthesis.speak(u); } catch (e) {}
-}
 function addSpeak(){
   document.querySelectorAll('#modes [data-mode="charts"], #modes [data-mode="rules"]').forEach(b => { b.disabled = testActive(); b.title = testActive() ? 'Closed during a test' : ''; });
-  if (!CAN_SPEAK){ document.querySelectorAll('.say').forEach(b => b.remove()); return; }
-  document.querySelectorAll('#stage .big[lang="la"], #stage .dres .dh strong[lang="la"]').forEach(el => {
-    if (el.closest('button') || (el.nextElementSibling && el.nextElementSibling.classList.contains('say'))) return;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'say'; b.title = 'Hear it'; b.setAttribute('aria-label', 'Hear it'); b.textContent = '🔊'; b.dataset.say = el.textContent;
-    el.insertAdjacentElement('afterend', b);
-  });
 }
 /* clicks for the features above; returns true when handled */
 function featClick(t){
-  if (t.dataset.say !== undefined){ speakLa(t.dataset.say); return true; }
   if (t.dataset.gm){ state.gm = t.dataset.gm; GQ = null; save(); render('[data-gm="' + t.dataset.gm + '"]'); return true; }
   if (t.dataset.gconcept !== undefined || t.dataset.gdetail){ state.gconcept = t.dataset.gdetail || t.dataset.gconcept || null; state.mode = 'grammar'; GQ = null; GS = { tried:0, right:0 }; modeOpen = false; save(); window.scrollTo(0, 0); render(); return true; }
   if (t.dataset.glatin){ const k = t.dataset.glatin, ch = conceptCh(k); state.gconcept = null; GQ = null;

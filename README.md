@@ -17,7 +17,6 @@ Every practice page starts with a short lesson. Each lesson opens with **In Engl
 - **Progress:** a daily goal (10, 20, 30 or 50 answers) with a streak of days in a row, plus how many questions a student has answered in each chapter and what percent they got right.
 - **Rules:** short rules of Latin grammar, each with an example and a Practice button.
 - **Charts:** every ending chart (nouns, adjectives, verbs, sum) for reference. Charts and Rules are closed while a student is taking a test.
-- **Hear it:** the 🔊 button reads Latin aloud using the browser's built-in voice (an Italian voice if there is no Latin one).
 
 Answers are accepted with or without macrons. A student's progress and mistakes are saved only in their own browser on their own device.
 
