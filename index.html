@@ -404,6 +404,7 @@ footer p{margin:0; max-width:38rem}
 .goalbox .bar{margin:.4rem 0}
 .syn .cell{width:100%; min-width:9rem}
 #modes button[disabled]{opacity:.45; cursor:not-allowed}
+.lennote{border:1px solid var(--line); border-left:4px solid var(--purple); border-radius:8px; background:var(--paper); padding:.5rem .9rem; margin:.4rem 0 .8rem}
 </style>
 </head>
 <body>
@@ -5676,7 +5677,7 @@ let S = null, F = null, C = null, Q = null, R = null, T = null, Y = null, G = nu
 const sentKey = s => state.dir + ':' + s.id;
 function makeSentEx(s, dirIn){
   const dir = dirIn || state.dir, toEn = dir === 'la-en';
-  return {
+  return { srcLa: s.la,
     task: toEn ? 'Translate into English' : 'Translate into Latin',
     show: toEn ? s.la : (s.enTo || s.en), lang: toEn ? 'la' : '',
     placeholder: toEn ? 'Type your English translation' : 'Type your Latin translation',
@@ -7632,7 +7633,11 @@ const VIEWS = {
       ? '<button type="button" class="btn paper" data-act="list">Back to the sentence list</button><p>Each generated sentence uses only the words and grammar from ' + upTo + '.</p>'
       : '<button type="button" class="btn paper" data-act="generate">Generate a sentence</button><p>Builds a new sentence from the words and grammar in ' + upTo + ', so you never run out.</p>') + '</div>';
     if (!S.ex && !S.gen && state.slen !== 'all' && !pool.length){ S.gen = true; S.ex = makeSentEx(genSentence()); }
-    return top + (S.ex ? exHTML(S.ex) : doneHTML('You translated all ' + pool.length + ' sentences.', 'Practice them again')) + below;
+    let lenNote = '';
+    if (S.ex && S.ex.srcLa && state.slen !== 'all'){ const n = words(S.ex.srcLa).length, r = SLEN[state.slen];
+      if (n < r[0]) lenNote = '<p class="lennote">' + (m === 1 ? 'Chapter 1 only has enough grammar for 3-word sentences (like <span lang="la">Puella est poēta</span>).' : 'The chapters you picked don\'t have enough grammar yet for sentences this long, so these are the longest it can make.') + ' Pick later chapters for longer sentences.</p>';
+      else if (n > r[1]) lenNote = '<p class="lennote">The chapters you picked don\'t have many sentences this short, so this one is a little longer.</p>'; }
+    return top + lenNote + (S.ex ? exHTML(S.ex) : doneHTML('You translated all ' + pool.length + ' sentences.', 'Practice them again')) + below;
   },
   parts(){
     const pm = state.pm === 'drill' ? 'drill' : 'list';
