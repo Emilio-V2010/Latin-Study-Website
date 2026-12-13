@@ -4,16 +4,20 @@ Tabula is a free Latin practice website. Its main focus is translating and under
 
 ## What students can do
 
-Every practice page starts with a short lesson on the chapter's grammar, then goes straight into practice.
+Every practice page starts with a short lesson. Each lesson opens with **In English first**: the idea explained in English, because if you don't know a concept in English, the Latin is much harder. **Go into detail** opens a full English explanation, shows how Latin does it, and gives practice in English first, then in Latin.
 
+- **Grammar:** find the subject, verb, direct object and other jobs in English sentences, then in Latin sentences. Some questions are trick questions with no subject or no object, like commands in English or Latin verbs whose ending already shows the subject.
 - **Sentences:** translate Latin to English or English to Latin, with a step-by-step explanation of each sentence and new sentences generated on demand.
 - **Vocabulary:** flashcards, Learn, Type it, and Gender practice. By default it uses **all words** in the dictionary, most common first. The **Jenney's words** button switches to the chapter word lists.
 - **Dictionary:** search about 38,000 Latin words by any form (*puellae*, *portābant*) or by English meaning. Words from Jenney's lists show their chapter, and **Practice its endings** drills that one word.
-- **Forms:** make noun, adjective, and verb forms. Checkboxes let a student practice only what they've learned so far: nouns, adjectives, or verbs; each declension and conjugation; each tense; active or passive voice; and indicative, imperative, or subjunctive mood. While practicing, it shows accuracy, how many are right, and how many in a row. Ending practice (One form, Full chart, and Name it), Noun or verb?, and ending mistakes in Review and Test always use words that aren't in Jenney's lists. That way students have to read the ending instead of recognizing a word they already know.
-- **Cases:** name the case of a word and how it is used.
+- **Forms:** make noun, adjective, and verb forms. Checkboxes let a student practice only what they've learned so far: nouns, adjectives, or verbs; each declension and conjugation; each tense; active or passive voice; and indicative, imperative, or subjunctive mood. **Synopsis** asks for one verb in every tense for one person. While practicing, it shows accuracy, how many are right, and how many in a row. Ending practice (One form, Full chart, and Name it), Noun or verb?, and ending mistakes in Review and Test always use words that aren't in Jenney's lists. That way students have to read the ending instead of recognizing a word they already know.
+- **Cases:** name the case of a word and how it is used, or **Parse it**: tap any word in a sentence and say what part of speech, case and number, or tense and person it is.
 - **Test:** a practice quiz with no hints.
 - **Review:** every wrong answer comes back until it is answered right.
-- **Progress:** how many questions a student has answered in each chapter and what percent they got right.
+- **Progress:** a daily goal (10, 20, 30 or 50 answers) with a streak of days in a row, plus how many questions a student has answered in each chapter and what percent they got right.
+- **Rules:** short rules of Latin grammar, each with an example and a Practice button.
+- **Charts:** every ending chart (nouns, adjectives, verbs, sum) for reference. Charts and Rules are closed while a student is taking a test.
+- **Hear it:** the 🔊 button reads Latin aloud using the browser's built-in voice (an Italian voice if there is no Latin one).
 
 Answers are accepted with or without macrons. A student's progress and mistakes are saved only in their own browser on their own device.
 
@@ -39,6 +43,9 @@ All of the site's content lives inside `index.html`. To change something:
    | The written practice sentences | `const SENTS` |
    | A chapter's lesson | `SEC[` followed by the chapter number, for example `SEC[12]` |
    | Chapter topics on the Progress page | `const LESSONS` |
+   | In English first explanations and practice | `const CONCEPTS` and `const EBANK` |
+   | Which concepts go with each chapter | `const CH_CONCEPTS` |
+   | The Rules page | `const RULES` |
 
 3. Make the change, keeping the same quote marks and commas around it.
 4. Click **Commit changes** and write a short note saying what you changed.

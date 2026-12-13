@@ -371,6 +371,40 @@ footer p{margin:0; max-width:38rem}
 .dres .dm{margin:.3rem 0 .5rem;max-width:none}
 .dnote{color:var(--muted)}
 .lockline{margin:.5rem 0 0}
+.engfirst{border:1px solid var(--line); border-left:4px solid var(--purple); border-radius:8px; background:var(--paper); padding:.6rem 1rem; margin:0 0 1rem}
+.engfirst h3{margin:.2rem 0 .4rem}
+.engfirst p{margin:.3rem 0}
+.gsent{font-size:1.25rem; line-height:2.2; margin:.4rem 0}
+.gw{font:inherit; color:inherit; background:transparent; border:1px dashed var(--line); border-radius:6px; padding:0 .3rem; cursor:pointer}
+.gw:hover:not([disabled]){background:var(--purple-soft)}
+.gw.sel{background:var(--purple-soft); color:var(--ink); border-style:solid}
+.gw.right{border:2px solid #2e7d32; background:#e8f5e9; color:#1b4d1f}
+.gw.wrong{border:2px solid #b3261e; background:#fdecea; color:#7a1712}
+.gw[disabled]{cursor:default}
+.roles{display:flex; flex-wrap:wrap; gap:.3rem .9rem; margin-top:.4rem; font-size:.95rem; color:var(--muted)}
+.gpick .gplist{display:flex; flex-wrap:wrap; gap:.4rem}
+.gdetail h2{margin-top:.2rem}
+.gbroad{font-size:1.1rem}
+.gph{margin:1rem 0 .2rem}
+.gtolat{margin:1rem 0}
+.say{font:inherit; font-size:1rem; background:var(--paper); border:1px solid var(--line); border-radius:999px; padding:.1rem .5rem; margin-left:.4rem; cursor:pointer; vertical-align:middle}
+.desc dt{font-weight:700; margin-top:.4rem}
+.desc dd{margin:0 0 .3rem 1rem}
+.ctab{border-collapse:collapse; min-width:100%}
+.ctab th, .ctab td{border:1px solid var(--line); padding:.3rem .5rem; text-align:left; white-space:nowrap}
+.ctab thead th{background:var(--purple-soft)}
+.csec{margin:.6rem 0}
+.csec summary{cursor:pointer; font-weight:700}
+.rules{list-style:none; padding:0; display:grid; gap:.7rem}
+.rule{border:1px solid var(--line); border-radius:8px; background:var(--paper); padding:.7rem 1rem}
+.rule.later{opacity:.6}
+.rule h3{margin:.3rem 0}
+.rule .rh{display:flex; gap:.6rem; align-items:center; color:var(--muted); font-size:.95rem}
+.rule .jen{background:var(--purple-soft); border-radius:999px; padding:0 .6rem; color:var(--ink)}
+.rule .rex{font-style:italic}
+.goalbox .bar{margin:.4rem 0}
+.syn .cell{width:100%; min-width:9rem}
+#modes button[disabled]{opacity:.45; cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -392,6 +426,7 @@ footer p{margin:0; max-width:38rem}
     <button type="button" id="modeopen" class="chopen modeopen" aria-expanded="false" aria-controls="modes"><span aria-hidden="true">☰</span> Settings<span id="modecur" class="modecur"></span><span class="chev" aria-hidden="true"> ▾</span></button>
     <nav id="modes" class="tabs modes" aria-label="Study mode" hidden>
       <button type="button" data-mode="sentences">Sentences</button>
+      <button type="button" data-mode="grammar">Grammar</button>
       <button type="button" data-mode="vocab">Vocabulary</button>
       <button type="button" data-mode="dict">Dictionary</button>
       <button type="button" data-mode="forms">Forms</button>
@@ -399,6 +434,8 @@ footer p{margin:0; max-width:38rem}
       <button type="button" data-mode="test">Test</button>
       <button type="button" data-mode="review">Review</button>
       <button type="button" data-mode="progress">Progress</button>
+      <button type="button" data-mode="rules">Rules</button>
+      <button type="button" data-mode="charts">Charts</button>
     </nav>
     </div>
   </div>
@@ -434,9 +471,13 @@ const state = {
   chs: Array.isArray(saved.chs) && saved.chs.length === 1 && Number.isInteger(saved.chs[0]) && saved.chs[0] > LAST && saved.chs[0] <= 60 && saved.chs[0] !== 19 ? [saved.chs[0]]
     : Array.isArray(saved.chs) && saved.chs.some(c => CHAPTERS.includes(c)) ? CHAPTERS.filter(c => saved.chs.includes(c))
     : saved.ch === 'both' || saved.ch === 'all' ? CHAPTERS.slice() : CHAPTERS.includes(+saved.ch) ? [+saved.ch] : [1],
-  mode: ['sentences','vocab','dict','forms','cases','test','review','progress'].includes(saved.mode) ? saved.mode : 'sentences',
+  mode: ['sentences','grammar','vocab','dict','forms','cases','test','review','progress','rules','charts'].includes(saved.mode) ? saved.mode : 'sentences',
   prog: saved.prog && typeof saved.prog === 'object' ? saved.prog : {},
   vall: saved.vall === undefined ? true : !!saved.vall,
+  gm: saved.gm === 'la' ? 'la' : 'en',
+  gconcept: typeof saved.gconcept === 'string' ? saved.gconcept : null,
+  km: saved.km === 'parse' ? 'parse' : 'case',
+  goal: [10,20,30,50].includes(saved.goal) ? saved.goal : 20,
   dir: saved.dir === 'en-la' ? 'en-la' : 'la-en',
   cardDir: saved.cardDir === 'en' ? 'en' : 'la',
   vm: ['learn','type','gender'].includes(saved.vm) ? saved.vm : 'cards',
@@ -445,7 +486,7 @@ const state = {
   starred: new Set(Array.isArray(saved.starred) ? saved.starred : []),
   done: new Set(Array.isArray(saved.done) ? saved.done : []),
   missed: Array.isArray(saved.missed) ? saved.missed.filter(r => r && r.t) : [],
-  fm: ['one','chart','name','nv'].includes(saved.fm) ? saved.fm : 'one',
+  fm: ['one','chart','name','nv','syn'].includes(saved.fm) ? saved.fm : 'one',
   fv: ['both','act','pas'].includes(saved.fv) ? saved.fv : 'both',
   ff: (() => { const d = { kind:['n','a','v','o'], decl:[1,2,3,4,5], conj:['1','2','3','3io','4'], tn:['pres','impf','fut','perf','plup','futp'], voice:['act','pas'], mood:['ind','imp','sub'] }, s0 = saved.ff && typeof saved.ff === 'object' ? saved.ff : {};
     Object.keys(d).forEach(k => { if (Array.isArray(s0[k])) d[k] = d[k].filter(v => s0[k].includes(v)); }); return d; })(),
@@ -453,7 +494,7 @@ const state = {
   streak: saved.streak && typeof saved.streak === 'object' ? saved.streak : { last:'', days:0, today:0 }
 };
 function save(){
-  try { localStorage.setItem(KEY, JSON.stringify({ fv: state.fv, chs: state.chs, mode: state.mode, dir: state.dir, cardDir: state.cardDir, vm: state.vm, starred: [...state.starred], done: [...state.done], missed: state.missed, fm: state.fm, tCount: state.tCount, vstar: state.vstar, tMode: state.tMode, streak: state.streak, prog: state.prog, ff: state.ff, vall: state.vall })); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify({ fv: state.fv, chs: state.chs, mode: state.mode, dir: state.dir, cardDir: state.cardDir, vm: state.vm, starred: [...state.starred], done: [...state.done], missed: state.missed, fm: state.fm, tCount: state.tCount, vstar: state.vstar, tMode: state.tMode, streak: state.streak, prog: state.prog, ff: state.ff, vall: state.vall, gm: state.gm, gconcept: state.gconcept, km: state.km, goal: state.goal })); } catch (e) {}
 }
 /* chapters: any mix can be picked, like 2 and 4 */
 const isAll = () => state.chs.length === CHAPTERS.length;
@@ -499,7 +540,7 @@ function listCh(a){
 const chName = () => isAll() ? 'all chapters' : listCh(state.chs);
 
 /* ---------- daily streak: a day counts only once all 20 of the daily goal are answered ---------- */
-const GOAL = 20;
+let GOAL = [10,20,30,50].includes(saved.goal) ? saved.goal : 20;
 const dayStr = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const todayStr = () => dayStr(new Date());
 const dayBefore = str => { const p = str.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2]); d.setDate(d.getDate() - 1); return dayStr(d); };
@@ -531,7 +572,8 @@ function bump(n, ok, rec, ch){
 function streakHTML(){
   const cs = state.chs.filter(c => state.prog[c]), t = cs.reduce((a, c) => a + state.prog[c][0], 0), r = cs.reduce((a, c) => a + state.prog[c][1], 0);
   if (!t) return '<span>Answer a question and your progress shows up here.</span>';
-  return '<span><b>' + t + '</b> ' + (t === 1 ? 'answer' : 'answers') + ' in ' + esc(chName()) + ', <b>' + Math.round(100 * r / t) + '%</b> right</span><button type="button" class="linkish" data-mode="progress">See all progress</button>';
+  const sN = streakNow();
+  return '<span><b>' + t + '</b> ' + (t === 1 ? 'answer' : 'answers') + ' in ' + esc(chName()) + ', <b>' + Math.round(100 * r / t) + '%</b> right</span><span>Today: ' + sN.today + ' of ' + GOAL + (sN.days ? ' · <span aria-hidden="true">🔥</span> ' + sN.days + (sN.days === 1 ? ' day' : ' days') : '') + '</span><button type="button" class="linkish" data-mode="progress">See all progress</button>';
 }
 function streakHTML0(){
   const s = streakNow(), pct = Math.min(100, 100 * s.today / GOAL);
@@ -7589,8 +7631,9 @@ const VIEWS = {
     if (!F) startForms();
     const back = F.back ? '<p class="backline"><button type="button" class="linkish" data-mode="' + F.back + '">' + (F.back === 'review' ? '← Back to Review' : F.back === 'sentences' ? '← Back to your sentence' : '← Back') + '</button></p>' : '';
     const fmSeg = back + '<div class="seg" role="group" aria-label="Drill type">' +
-      [['one','One form'],['chart','Full chart'],['name','Name it'],['nv','Noun or verb?']].map(o => '<button type="button" data-fm="' + o[0] + '" aria-pressed="' + (state.fm === o[0]) + '">' + o[1] + '</button>').join('') + '</div>' +
+      [['one','One form'],['chart','Full chart'],['syn','Synopsis'],['name','Name it'],['nv','Noun or verb?']].map(o => '<button type="button" data-fm="' + o[0] + '" aria-pressed="' + (state.fm === o[0]) + '">' + o[1] + '</button>').join('') + '</div>' +
       (state.fm === 'one' ? ffPanel() : '');
+    if (state.fm === 'syn') return '<div class="above">' + fmSeg + '<p class="count">Write the verb in every tense for one person, then check it.</p></div>' + synHTML();
     if (state.fm === 'name'){
       if (!F.name) F.name = makeNameEx();
       return '<div class="above">' + fmSeg + '<p class="count">' + (F.nTried ? (F.nRight || 0) + ' of ' + F.nTried + ' right so far' : 'Read the form, then pick what it is.') + '</p></div>' + nameHTML(F.name);
@@ -8494,7 +8537,7 @@ function lessonHTML(){
   if (cs.length > 3) return '';
   return cs.map(c => { const L = lessonFor(c); if (!L.body.trim()) return '';
     const open = lessonOpen[c] !== undefined ? lessonOpen[c] : cs.length === 1 && !(state.prog[c] && state.prog[c][0] >= 5);
-    return '<details class="lesson" data-lch="' + c + '"' + (open ? ' open' : '') + '><summary>Lesson: ' + L.title + '</summary><div class="notes lbody">' + L.body + '</div></details>'; }).join('');
+    return '<details class="lesson" data-lch="' + c + '"' + (open ? ' open' : '') + '><summary>Lesson: ' + L.title + '</summary><div class="notes lbody">' + engBox(c) + L.body + '</div></details>'; }).join('');
 }
 ['sentences','forms','cases'].forEach(m => { const f = VIEWS[m]; VIEWS[m] = function(){ return lessonHTML() + f.call(this); }; });
 document.addEventListener('toggle', e => { const d = e.target; if (d && d.classList && d.classList.contains('lesson')) lessonOpen[d.dataset.lch] = d.open; }, true);
@@ -8764,9 +8807,706 @@ VIEWS.dict = function(){
   return '<div class="notes dictview"><h2>Dictionary</h2><label class="sr" for="dq">Search the dictionary</label><input id="dq" class="dq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search Latin or English" value="' + esc(D_Q) + '"><div id="dout" aria-live="polite">' + dictResults() + '</div></div>';
 };
 document.addEventListener('input', e => { if (e.target && e.target.id === 'dq'){ D_Q = e.target.value; clearTimeout(dictSearch.t); dictSearch.t = setTimeout(() => { const o = $('#dout'); if (o) o.innerHTML = dictResults(); }, 180); } });
+/* ---------- grammar in English first: concepts, practice sentences, and rules ---------- */
+/* English practice sentences. word:ROLE marks a word's job. S subject, V verb, DO direct object, IO indirect object,
+   PN predicate noun (renames the subject), ADJ adjective, ADV adverb, OP object of a preposition, POSS owner, AP appositive, VOC person spoken to.
+   After | : tense (pres impf fut perf plup futp, or - for none), voice (act pas), mood (stmt q cmd) */
+const EBANK = [
+  "The girl:S carries:V water:DO. | pres act stmt",
+  "The farmers:S work:V in the fields:OP. | pres act stmt",
+  "Julia:S is:V a poet:PN. | pres act stmt",
+  "The sailors:S were:V sailing:V to the island:OP. | impf act stmt",
+  "The queen:S will:V praise:V the brave:ADJ soldiers:DO. | fut act stmt",
+  "Carry:V the water:DO to the house:OP! | pres act cmd",
+  "Listen:V, students:VOC! | pres act cmd",
+  "Walk:V quickly:ADV! | pres act cmd",
+  "The teacher:S gave:V the boy:IO a book:DO. | perf act stmt",
+  "Marcus:S showed:V his:POSS friends:IO the road:DO. | perf act stmt",
+  "The farmer's:POSS son:S loves:V horses:DO. | pres act stmt",
+  "The daughter:S of the queen:OP is:V beautiful:ADJ. | pres act stmt",
+  "The city:S was:V captured:V by the soldiers:OP. | perf pas stmt",
+  "The letter:S is:V being:V carried:V by a slave:OP. | pres pas stmt",
+  "The walls:S will:V be:V defended:V. | fut pas stmt",
+  "The boys:S had:V seen:V the wolf:DO. | plup act stmt",
+  "By tomorrow we:S will:V have:V finished:V the work:DO. | futp act stmt",
+  "We:S praised:V the brave:ADJ leader:DO. | perf act stmt",
+  "They:S were:V walking:V through the dark:ADJ forest:OP. | impf act stmt",
+  "The soldiers:S fought:V with swords:OP. | perf act stmt",
+  "Caesar:S, the general:AP, led:V the army:DO. | perf act stmt",
+  "Is:V the farmer:S in the field:OP? | pres act q",
+  "Where:ADV are:V the horses:S? | pres act q",
+  "The ship:S sailed:V. | perf act stmt",
+  "Stay:V here:ADV, Marcus:VOC! | pres act cmd",
+  "Love:V your:POSS country:DO! | pres act cmd",
+  "The old:ADJ man:S told:V the children:IO a long:ADJ story:DO. | perf act stmt",
+  "The happy:ADJ children:S are:V playing:V. | pres act stmt",
+  "The war:S was:V long:ADJ. | - act stmt",
+  "My:POSS brother:S will:V write:V Julia:IO a letter:DO. | fut act stmt",
+  "The general:S had:V sent:V messengers:DO. | plup act stmt",
+  "The messengers:S had:V been:V sent:V. | plup pas stmt",
+  "The town:S will:V have:V been:V destroyed:V. | futp pas stmt",
+  "The slaves:S were:V being:V freed:V. | impf pas stmt",
+  "The Romans:S are:V farmers:PN. | pres act stmt",
+  "Rome:S is:V a large:ADJ city:PN. | pres act stmt",
+  "She:S gave:V me:IO a gift:DO. | perf act stmt",
+  "I:S see:V you:DO. | pres act stmt",
+  "Give:V me:IO the money:DO! | pres act cmd",
+  "The friends:S of the poet:OP were:V sitting:V in the garden:OP. | impf act stmt",
+  "Diana:S and Julia:S are:V sisters:PN. | pres act stmt",
+  "The sun:S shines:V brightly:ADV. | pres act stmt",
+  "The wind:S was:V blowing:V. | impf act stmt",
+  "The bridge:S is:V being:V built:V. | pres pas stmt",
+  "The farmer:S praises:V the good:ADJ horse:DO. | pres act stmt",
+  "The horse:S is:V praised:V by the farmer:OP. | pres pas stmt",
+  "The town:S was:V attacked:V with stones:OP. | perf pas stmt",
+  "Fight:V bravely:ADV, soldiers:VOC! | pres act cmd",
+  "Have:V you:S seen:V my:POSS book:DO? | perf act q",
+  "Who:S called:V the doctor:DO? | perf act q",
+  "Many:ADJ ships:S will:V sail:V to Greece:OP. | fut act stmt",
+  "Marcus:S will:V be:V a good:ADJ teacher:PN. | fut act stmt",
+  "We:S will:V carry:V the food:DO. | fut act stmt",
+  "You:S had:V warned:V the citizens:DO. | plup act stmt",
+  "The citizens:S had:V been:V warned:V. | plup pas stmt",
+  "The queen's:POSS daughters:S sang:V a song:DO. | perf act stmt",
+  "The boy:S ran:V across the bridge:OP. | perf act stmt",
+  "Run:V! | pres act cmd",
+  "Help:V us:DO! | pres act cmd",
+  "The children:S will:V have:V eaten:V dinner:DO. | futp act stmt",
+  "The road:S was:V being:V repaired:V. | impf pas stmt",
+  "Will:V the guards:S be:V seen:V? | fut pas q",
+  "Paul:S, my:POSS friend:AP, lives:V in Rome:OP. | pres act stmt",
+  "The tired:ADJ farmer:S slept:V. | perf act stmt",
+  "Our:POSS teacher:S sends:V the parents:IO letters:DO. | pres act stmt"
+];
+const EROLE = { S:'subject', V:'verb', DO:'direct object', IO:'indirect object', PN:'predicate noun', ADJ:'adjective', ADV:'adverb', OP:'object of a preposition', POSS:'owner (possessive)', AP:'appositive', VOC:'person spoken to' };
+const ETENSE = { pres:['Present','is doing, does'], impf:['Imperfect','was doing, kept doing'], fut:['Future','will do'], perf:['Perfect','did, has done'], plup:['Pluperfect','had done'], futp:['Future perfect','will have done'] };
+const ETASK = {
+  S:['Tap the subject', 'The subject is who or what does the action (or, in a passive sentence, receives it).', 'There is no subject word'],
+  V:['Tap the verb', 'The verb is the action or state. It can be more than one word, like "will carry".', null],
+  DO:['Tap the direct object', 'The direct object receives the action. Ask "the subject did what?" or "whom?"', 'There is no direct object'],
+  IO:['Tap the indirect object', 'The indirect object is the person the action is done to or for, without a "to" or "for" in front: "gave the boy a book".', 'There is no indirect object'],
+  PN:['Tap the word that renames the subject', 'After "is", "are", "was" or "will be", a noun that renames the subject is a predicate noun.', 'Nothing renames the subject'],
+  ADJ:['Tap an adjective', 'An adjective describes a noun: what kind, how many, which one.', 'There is no adjective'],
+  ADV:['Tap the adverb', 'An adverb describes a verb: how, when, or where.', 'There is no adverb'],
+  OP:['Tap the object of a preposition', 'A preposition (in, to, by, with, of, through) is followed by its object, a noun or pronoun.', 'There is no preposition'],
+  POSS:['Tap the word that shows who owns something', 'An owner word: the farmer\'s, my, your, his, our.', 'Nothing shows an owner'],
+  AP:['Tap the word that renames the noun right before it', 'An appositive sits next to a noun and renames it: "Caesar, the general".', 'There is no appositive']
+};
+/* concepts. broad: one or two sentences shown in the lesson. detail: the full English explanation. latin: how it carries over.
+   practice: English question types from EBANK and/or choice items { q, s, o, a, w } */
+const CONCEPTS = {
+  subject:{ t:'The subject', broad:'Every sentence is about someone or something doing (or being) something. That someone or something is the <b>subject</b>.',
+    detail:'<p>Find the verb first, then ask "who or what is doing this?" The answer is the subject.</p><p><i><b>The girl</b> carries water.</i> Who carries? The girl.</p><p>In a question the subject can come after the verb: <i>Is <b>the farmer</b> in the field?</i> In a command there is no subject word at all. "You" is understood: <i>Run!</i></p>',
+    latin:'In Latin the subject is in the <b>nominative</b> case. Latin often leaves the subject out, because the verb ending already says who: <span lang="la">ambulat</span> means "he, she, or it walks".', practice:['S','S','V'] },
+  pn:{ t:'Linking verbs and predicate nouns', broad:'"Is", "are", "was" and "will be" don\'t show action. They link the subject to a word that renames or describes it.',
+    detail:'<p><i>Julia is <b>a poet</b>.</i> "A poet" is the same person as Julia, so it renames the subject. It is a <b>predicate noun</b>, not a direct object, because nothing is being done to anyone.</p><p>A linking verb can also connect the subject to an adjective: <i>The war was <b>long</b>.</i></p>',
+    latin:'Because the predicate noun is the same thing as the subject, Latin puts it in the <b>nominative</b> too: <span lang="la">Iūlia est poēta</span>.', practice:['PN','PN','S'] },
+  verb:{ t:'Verbs and agreement', broad:'The verb is the action or state. It changes to match its subject: one person or more, and who (I, you, he/she/it, we, they).',
+    detail:'<p>English verbs change a little: <i>he carr<b>ies</b></i> but <i>they carr<b>y</b></i>. This matching is called <b>agreement</b>. The verb agrees with its subject in <b>person</b> (I, you, he/she/it) and <b>number</b> (one or more than one).</p><p>A verb can be several words: <i>will carry, was carrying, had been carried</i>.</p>',
+    latin:'Latin verbs show person and number entirely through endings: <span lang="la">-ō/-m, -s, -t, -mus, -tis, -nt</span>. The ending tells you the subject even when no subject word is written.', practice:['V','V','S'] },
+  do:{ t:'Direct objects', broad:'The <b>direct object</b> receives the action of the verb. Ask "the subject did what?" or "whom?"',
+    detail:'<p><i>The farmer praises <b>the horse</b>.</i> Praises whom? The horse.</p><p>Not every verb has one: <i>The ship sailed.</i> Linking verbs never do: in <i>Julia is a poet</i>, "poet" renames Julia, so it is not an object.</p>',
+    latin:'Latin puts the direct object in the <b>accusative</b> case (often <span lang="la">-m</span> in the singular). Word order is free, so the ending, not the position, shows it is the object.', practice:['DO','DO','S'] },
+  io:{ t:'Indirect objects', broad:'The <b>indirect object</b> is the person something is given, shown, or told to.',
+    detail:'<p><i>The teacher gave <b>the boy</b> a book.</i> The book is what was given (direct object). The boy is who got it (indirect object).</p><p>You can usually rephrase it with "to": <i>gave a book <b>to the boy</b></i>. Verbs of giving, showing, telling and sending often have one.</p>',
+    latin:'Latin uses the <b>dative</b> case for the indirect object, with no word for "to": <span lang="la">puerō librum dedit</span>.', practice:['IO','IO','DO'] },
+  poss:{ t:'Possession', broad:'Possession shows who owns something: <i>the farmer\'s son</i>, <i>the son of the farmer</i>, <i>my book</i>.',
+    detail:'<p>English shows ownership two ways: with \'s (<i>the queen\'s daughters</i>) or with "of" (<i>the daughters of the queen</i>). Words like <i>my, your, his, her, our, their</i> also show an owner.</p>',
+    latin:'Latin uses the <b>genitive</b> case: <span lang="la">fīlius agricolae</span>, "the son of the farmer" or "the farmer\'s son". For "my, your, our", Latin uses adjectives like <span lang="la">meus, tuus, noster</span>.', practice:['POSS','POSS'] },
+  adj:{ t:'Adjectives', broad:'An <b>adjective</b> describes a noun: what kind, how many, or which one.',
+    detail:'<p><i>the <b>brave</b> soldiers, <b>many</b> ships, the <b>tired</b> farmer.</i> An adjective can also come after a linking verb: <i>The war was <b>long</b>.</i></p><p>Sometimes an adjective is used as a noun: <i>The <b>brave</b> are rewarded</i> means brave people.</p>',
+    latin:'A Latin adjective <b>agrees</b> with its noun in gender, number and case, so its ending can look different from the noun\'s: <span lang="la">agricola bonus</span>.', practice:['ADJ','ADJ'] },
+  adv:{ t:'Adverbs', broad:'An <b>adverb</b> describes a verb (or an adjective): how, when, or where.',
+    detail:'<p><i>The sun shines <b>brightly</b>. Walk <b>quickly</b>! Stay <b>here</b>.</i> Many English adverbs end in -ly.</p>',
+    latin:'Many Latin adverbs are made from adjectives: <span lang="la">-ē</span> (<span lang="la">lātē</span>, widely) or <span lang="la">-iter</span> (<span lang="la">fortiter</span>, bravely). Adverbs never change their ending to agree.', practice:['ADV','ADV'] },
+  place:{ t:'Place: where, to where, from where', broad:'English uses prepositions to show place: <i>in</i> the field (where), <i>into</i> or <i>to</i> the field (to where), <i>out of</i> or <i>from</i> the field (from where).',
+    detail:'<p>Three questions: <b>Where?</b> <i>in the town</i>. <b>To where?</b> <i>into the town, toward the town</i>. <b>From where?</b> <i>from the town, out of the town</i>.</p><p>The noun after the preposition is its <b>object</b>.</p>',
+    latin:'Place where: <span lang="la">in</span> + ablative. Place to which: <span lang="la">ad</span> or <span lang="la">in</span> + accusative. Place from which: <span lang="la">ā/ab, ē/ex, dē</span> + ablative. For cities, towns and small islands Latin drops the preposition, and some use a special <b>locative</b> case: <span lang="la">Rōmae</span>, at Rome.',
+    practice:['OP', { q:'What does the underlined phrase show?', s:'The sailors are <u>on the island</u>.', o:['Place where','Place to which','Place from which'], a:0, w:'"On the island" answers "where?"' },
+      { q:'What does the underlined phrase show?', s:'The farmer walked <u>into the field</u>.', o:['Place where','Place to which','Place from which'], a:1, w:'"Into" shows motion toward a place.' },
+      { q:'What does the underlined phrase show?', s:'The army came <u>out of the forest</u>.', o:['Place where','Place to which','Place from which'], a:2, w:'"Out of" shows motion away from a place.' },
+      { q:'What does the underlined phrase show?', s:'We live <u>in Rome</u>.', o:['Place where','Place to which','Place from which'], a:0, w:'Where do we live? In Rome. Latin says this with the locative: <span lang="la">Rōmae</span>.' },
+      { q:'What does the underlined phrase show?', s:'The messenger hurried <u>to the camp</u>.', o:['Place where','Place to which','Place from which'], a:1, w:'"To the camp" is motion toward.' }] },
+  questions:{ t:'Questions', broad:'A question asks for information. English often flips the subject and verb, or uses a question word like who, what, where, why.',
+    detail:'<p>Yes-or-no questions flip the order: <i>The farmer is in the field</i> becomes <i>Is the farmer in the field?</i> Other questions start with a question word: <i>Where are the horses?</i></p><p>In a question the subject is still the subject, even when it comes after the verb.</p>',
+    latin:'Latin adds <span lang="la">-ne</span> to the first word of a yes-or-no question (<span lang="la">Estne agricola in agrō?</span>) or uses a question word like <span lang="la">quis, ubi, cūr</span>.',
+    practice:['S', { q:'What kind of sentence is this?', s:'Is the farmer in the field?', o:['Statement','Question','Command'], a:1, w:'It asks something, and the verb comes before the subject.' },
+      { q:'What kind of sentence is this?', s:'The farmer is in the field.', o:['Statement','Question','Command'], a:0, w:'It tells something.' },
+      { q:'What kind of sentence is this?', s:'Carry the water!', o:['Statement','Question','Command'], a:2, w:'It tells someone to do something.' }] },
+  tense:{ t:'Tense: when the action happens', broad:'<b>Tense</b> tells when an action happens. Latin has six tenses, and each one has an English pattern you can learn to spot.',
+    detail:'<p>Six tenses, with "carry":</p><ul><li><b>Present</b>: carries, is carrying, does carry</li><li><b>Imperfect</b>: was carrying, kept carrying, used to carry (an action going on in the past)</li><li><b>Future</b>: will carry</li><li><b>Perfect</b>: carried, has carried (a completed action)</li><li><b>Pluperfect</b>: had carried (completed before another past action)</li><li><b>Future perfect</b>: will have carried (will be finished before a future time)</li></ul><p>"Was carrying" and "carried" are both past, but they are different tenses: one is ongoing, the other is finished.</p>',
+    latin:'Latin builds the present, imperfect and future from the present stem (<span lang="la">portā-</span>, <span lang="la">-ba-</span>, <span lang="la">-bi-</span>) and the perfect, pluperfect and future perfect from the perfect stem (<span lang="la">portāv-</span>).', practice:['tense','tense','tense','V'] },
+  voice:{ t:'Active and passive voice', broad:'In an <b>active</b> sentence the subject does the action. In a <b>passive</b> sentence the subject receives it.',
+    detail:'<p>Active: <i><b>The farmer</b> praises the horse.</i> Passive: <i><b>The horse</b> is praised by the farmer.</i></p><p>The passive uses a form of "be" plus a word like <i>praised, carried, seen</i>. The person who does the action comes after "by" (the <b>agent</b>). A thing that is used comes after "with" or "by": <i>attacked with stones</i>.</p><p>The subject of a passive verb is still the subject, even though it is not doing anything.</p>',
+    latin:'Latin passive verbs use passive endings (<span lang="la">-r, -ris, -tur, -mur, -minī, -ntur</span>). The person who does it is <span lang="la">ā/ab</span> + ablative (ablative of agent); a thing is the ablative alone (ablative of means).',
+    practice:['voice','voice','S', { q:'Who or what does the underlined phrase show?', s:'The town was attacked <u>by the soldiers</u>.', o:['A person who does the action (agent)','A thing used to do it (means)'], a:0, w:'Soldiers are people, so this is the agent. Latin: <span lang="la">ā mīlitibus</span>.' },
+      { q:'Who or what does the underlined phrase show?', s:'The town was attacked <u>with stones</u>.', o:['A person who does the action (agent)','A thing used to do it (means)'], a:1, w:'Stones are a tool, so this is means. Latin uses the ablative alone: <span lang="la">saxīs</span>.' }] },
+  imperative:{ t:'Commands', broad:'A command tells someone to do something. In English the subject "you" is understood, not written.',
+    detail:'<p><i>Run! Carry the water! Help us!</i> There is no subject word. If the person is named, the name is <b>direct address</b>, not the subject: <i>Stay here, <b>Marcus</b>!</i></p><p>A negative command starts with "don\'t": <i>Don\'t run!</i></p>',
+    latin:'Latin commands use the <b>imperative</b>: <span lang="la">portā</span> (to one person), <span lang="la">portāte</span> (to more than one). The person spoken to is in the <b>vocative</b> case: <span lang="la">Mārce</span>. Negative commands use <span lang="la">nōlī/nōlīte</span> + infinitive.',
+    practice:['S','S', { q:'What is the underlined word?', s:'Stay here, <u>Marcus</u>!', o:['The subject','The person spoken to (direct address)','The direct object'], a:1, w:'Marcus is being spoken to. The understood subject is "you". In Latin this is the vocative.' },
+      { q:'What kind of sentence is this?', s:'Don\'t touch the fire!', o:['Statement','Question','Command'], a:2, w:'A negative command. Latin: <span lang="la">Nōlī ignem tangere!</span>' }] },
+  nounjobs:{ t:'Every noun has a job', broad:'Each noun in a sentence does one job: subject, direct object, indirect object, owner, or object of a preposition. Find the job and you know the Latin case.',
+    detail:'<p><i><b>The teacher</b> (subject) gave <b>the boy</b> (indirect object) <b>a book</b> (direct object) in <b>the school</b> (object of a preposition).</i></p><p>Subject → nominative. Owner → genitive. Indirect object → dative. Direct object → accusative. Many "by, with, from, in" ideas → ablative.</p>',
+    latin:'Every declension has its own endings, but the jobs are the same in all of them. Learning a new declension is learning new endings for jobs you already know.', practice:['S','DO','IO','POSS','OP'] },
+  withs:{ t:'Three kinds of "with"', broad:'English "with" can mean three different things: using a tool (means), the way something is done (manner), or together with someone (accompaniment).',
+    detail:'<p><b>Means</b>: <i>fought <u>with swords</u></i>. A tool or thing used.</p><p><b>Manner</b>: <i>worked <u>with great care</u></i>. How it was done; often you could say "carefully" instead.</p><p><b>Accompaniment</b>: <i>walked <u>with his friends</u></i>. Together with someone.</p>',
+    latin:'Means: ablative alone (<span lang="la">gladiīs</span>). Manner: <span lang="la">cum</span> + ablative, or ablative alone with an adjective (<span lang="la">magnā cūrā</span>). Accompaniment: <span lang="la">cum</span> + ablative (<span lang="la">cum amīcīs</span>).',
+    practice:[{ q:'What kind of "with" is this?', s:'The soldiers fought <u>with swords</u>.', o:['Means (a tool)','Manner (how)','Accompaniment (together with)'], a:0, w:'Swords are tools. Latin: ablative alone.' },
+      { q:'What kind of "with" is this?', s:'The farmer worked <u>with great care</u>.', o:['Means (a tool)','Manner (how)','Accompaniment (together with)'], a:1, w:'It tells how he worked.' },
+      { q:'What kind of "with" is this?', s:'Julia walked <u>with her sister</u>.', o:['Means (a tool)','Manner (how)','Accompaniment (together with)'], a:2, w:'Her sister went along. Latin: <span lang="la">cum sorōre</span>.' },
+      { q:'What kind of "with" is this?', s:'They filled the ditch <u>with stones</u>.', o:['Means (a tool)','Manner (how)','Accompaniment (together with)'], a:0, w:'Stones are what they used.' },
+      { q:'What kind of "with" is this?', s:'The general spoke <u>with courage</u>.', o:['Means (a tool)','Manner (how)','Accompaniment (together with)'], a:1, w:'It tells how he spoke ("courageously").' }] },
+  principal:{ t:'Principal parts', broad:'English verbs have main forms you memorize: <i>sing, sang, sung</i>. Latin verbs have four, and every other form is built from them.',
+    detail:'<p><i>go, went, gone</i>; <i>see, saw, seen</i>; <i>carry, carried, carried</i>. You can\'t always guess them, so you learn them.</p><p>Latin: <span lang="la">portō, portāre, portāvī, portātus</span>: "I carry, to carry, I carried, having been carried".</p>',
+    latin:'The 2nd part gives the present stem (present, imperfect, future). The 3rd gives the perfect stem (perfect, pluperfect, future perfect). The 4th gives the perfect passive participle.', practice:['tense','V'] },
+  numbers:{ t:'Numbers', broad:'Numbers that count (one, two, three) are cardinal numbers. Numbers that put things in order (first, second, third) are ordinal numbers.',
+    detail:'<p>Cardinal: <i>three ships</i>. Ordinal: <i>the third ship</i>. Both work like adjectives describing a noun.</p>',
+    latin:'Most Latin cardinals never change (<span lang="la">quattuor, quīnque</span>), but <span lang="la">ūnus, duo, trēs</span> and the hundreds do. Ordinals are regular adjectives: <span lang="la">prīmus, secundus</span>.',
+    practice:[{ q:'What kind of number is underlined?', s:'The <u>third</u> ship sank.', o:['Cardinal (counting)','Ordinal (order)'], a:1, w:'"Third" puts the ship in order.' }, { q:'What kind of number is underlined?', s:'<u>Three</u> ships sank.', o:['Cardinal (counting)','Ordinal (order)'], a:0, w:'"Three" counts.' }, { q:'What kind of number is underlined?', s:'This is my <u>first</u> Latin class.', o:['Cardinal (counting)','Ordinal (order)'], a:1, w:'"First" is order.' }] },
+  apposition:{ t:'Apposition', broad:'An <b>appositive</b> is a noun placed right next to another noun to rename it: <i>Caesar, <b>the general</b>, led the army.</i>',
+    detail:'<p>The appositive gives extra information about the noun before it, and it is usually set off with commas. It does the same job as that noun.</p>',
+    latin:'In Latin the appositive is in the <b>same case</b> as the noun it renames: <span lang="la">Caesar, imperātor, ...</span> (both nominative); <span lang="la">Caesarem, imperātōrem, ...</span> (both accusative).', practice:['AP','AP'] },
+  ofs:{ t:'Kinds of "of"', broad:'English "of" does several jobs: who owns something, what something is about, part of a whole, or what something is like.',
+    detail:'<p><b>Possession</b>: <i>the house <u>of the farmer</u></i>. <b>Objective</b>: <i>love <u>of country</u></i> (country is what is loved). <b>Partitive</b> (part of a whole): <i>some <u>of the soldiers</u></i>. <b>Description</b>: <i>a man <u>of great courage</u></i>.</p>',
+    latin:'All of these use the <b>genitive</b> in Latin, except that "some of" after numbers and <span lang="la">paucī</span> often uses <span lang="la">ē/ex</span> or <span lang="la">dē</span> + ablative, and description can also use the ablative.',
+    practice:[{ q:'What kind of "of" is this?', s:'The <u>love of country</u> was strong.', o:['Owner','What the action is aimed at (objective)','Part of a whole','Description'], a:1, w:'Country is what is loved. Latin: <span lang="la">amor patriae</span>, objective genitive.' },
+      { q:'What kind of "of" is this?', s:'<u>Part of the army</u> fled.', o:['Owner','What the action is aimed at (objective)','Part of a whole','Description'], a:2, w:'A part taken from a whole: partitive genitive, <span lang="la">pars exercitūs</span>.' },
+      { q:'What kind of "of" is this?', s:'He was a man <u>of great courage</u>.', o:['Owner','What the action is aimed at (objective)','Part of a whole','Description'], a:3, w:'It describes the man: genitive or ablative of description.' },
+      { q:'What kind of "of" is this?', s:'The <u>horse of the farmer</u> ran away.', o:['Owner','What the action is aimed at (objective)','Part of a whole','Description'], a:0, w:'The farmer owns the horse.' }] },
+  separation:{ t:'Separation', broad:'Some verbs mean keeping, freeing, or removing something <i>from</i> something else: <i>free the city <u>from danger</u></i>.',
+    detail:'<p>Verbs like free, keep from, deprive, lack and remove show separation. The thing it is separated from comes after "from" or "of".</p>',
+    latin:'Latin uses the <b>ablative of separation</b>, often without a preposition: <span lang="la">urbem perīculō līberāre</span>. With people, it uses <span lang="la">ā/ab</span>.',
+    practice:['OP', { q:'What does the underlined phrase show?', s:'The general freed the town <u>from fear</u>.', o:['Separation','Place where','Means'], a:0, w:'The town is separated from fear.' }, { q:'What does the underlined phrase show?', s:'They kept the enemy <u>from the camp</u>.', o:['Separation','Place where','Means'], a:0, w:'Kept away from: separation.' }] },
+  time:{ t:'Time and distance', broad:'English shows <b>when</b> something happened (<i>at night, in summer</i>) and <b>how long</b> it lasted (<i>for three days</i>) or <b>how far</b> (<i>for five miles</i>).',
+    detail:'<p><b>Time when</b>: <i>at the first hour, in winter</i>. <b>Time within which</b>: <i>within three days</i>. <b>How long</b>: <i>for many years</i>. <b>How far</b>: <i>ten miles</i>.</p>',
+    latin:'Time when and within which: <b>ablative</b> with no preposition (<span lang="la">prīmā hōrā</span>). How long and how far: <b>accusative</b> (<span lang="la">multōs annōs, decem mīlia passuum</span>).',
+    practice:[{ q:'What does the underlined phrase tell?', s:'The army marched <u>for three days</u>.', o:['When it happened','How long it lasted','How far it went'], a:1, w:'Duration of time: accusative in Latin.' },
+      { q:'What does the underlined phrase tell?', s:'They arrived <u>at the third hour</u>.', o:['When it happened','How long it lasted','How far it went'], a:0, w:'Time when: ablative in Latin.' },
+      { q:'What does the underlined phrase tell?', s:'The soldiers walked <u>twenty miles</u>.', o:['When it happened','How long it lasted','How far it went'], a:2, w:'Extent of space: accusative in Latin.' },
+      { q:'What does the underlined phrase tell?', s:'<u>In winter</u> the farmers stay home.', o:['When it happened','How long it lasted','How far it went'], a:0, w:'Time when: <span lang="la">hieme</span>.' }] },
+  demonstr:{ t:'This and that', broad:'<b>This</b> and <b>these</b> point to something near; <b>that</b> and <b>those</b> point to something farther away. They can describe a noun or stand in for one.',
+    detail:'<p><i><b>This</b> book is mine.</i> (describes a noun) <i><b>That</b> is a wolf!</i> (stands in for a noun, like a pronoun)</p><p>"He, she, it" often just means "that person or thing".</p>',
+    latin:'<span lang="la">hic, haec, hoc</span> = this; <span lang="la">ille, illa, illud</span> = that; <span lang="la">is, ea, id</span> = this/that, or he, she, it. They agree with their noun like adjectives.',
+    practice:[{ q:'What does the underlined word do?', s:'<u>This</u> road is long.', o:['Describes a noun (like an adjective)','Stands in for a noun (like a pronoun)'], a:0, w:'It describes "road".' }, { q:'What does the underlined word do?', s:'I saw <u>that</u> yesterday.', o:['Describes a noun (like an adjective)','Stands in for a noun (like a pronoun)'], a:1, w:'There is no noun after it; it stands in for one.' }] },
+  perspron:{ t:'Personal pronouns', broad:'Pronouns stand in for nouns. English pronouns change by job: <i>I</i> (subject) but <i>me</i> (object), <i>we</i> but <i>us</i>.',
+    detail:'<p>Subject forms: <i>I, you, he, she, it, we, they</i>. Object forms: <i>me, you, him, her, it, us, them</i>.</p><p><i><b>She</b> gave <b>me</b> a gift.</i> She is the subject; me is the indirect object.</p><p>English pronouns already work like Latin cases!</p>',
+    latin:'Latin pronouns change for every case: <span lang="la">ego, meī, mihi, mē, mē</span>. Because the verb already shows the subject, the nominative pronoun is used only for emphasis.',
+    practice:['S','DO','IO', { q:'Which is correct?', s:'___ and Julia went to Rome.', o:['Marcus and I','Marcus and me'], a:0, w:'It is the subject, so use the subject form "I".' }, { q:'Which is correct?', s:'The teacher praised ___.', o:['Julia and I','Julia and me'], a:1, w:'It is the direct object, so use the object form "me".' }] },
+  relative:{ t:'Relative pronouns', broad:'<b>Who, whom, whose, which,</b> and <b>that</b> start a clause that describes a noun: <i>the girl <u>who sings</u></i>.',
+    detail:'<p>The noun being described is the <b>antecedent</b>. <i>The farmer <u>whom we saw</u> is old.</i> The antecedent is "farmer".</p><p>Inside its own clause the relative pronoun has its own job: in "whom we saw", "whom" is the direct object of "saw", and "we" is the subject.</p>',
+    latin:'<span lang="la">quī, quae, quod</span> takes its <b>gender and number</b> from its antecedent, but its <b>case</b> from its job in its own clause.',
+    practice:[{ q:'What noun does the underlined word describe?', s:'The girl <u>who</u> sings is my sister.', o:['girl','sister'], a:0, w:'"Who sings" tells which girl.' },
+      { q:'What job does the underlined word do inside its own clause?', s:'The farmer <u>whom</u> we saw is old.', o:['Subject','Direct object'], a:1, w:'We saw whom? The farmer, so it is the direct object. Latin: accusative <span lang="la">quem</span>.' },
+      { q:'What job does the underlined word do inside its own clause?', s:'The boy <u>who</u> saw us ran away.', o:['Subject','Direct object'], a:0, w:'Who saw? So it is the subject of "saw". Latin: <span lang="la">quī</span>.' },
+      { q:'What noun does the underlined word describe?', s:'We read the letter <u>which</u> the queen sent.', o:['letter','queen'], a:0, w:'"Which the queen sent" tells which letter.' }] },
+  interrog:{ t:'Question words', broad:'<b>Who? What? Which?</b> ask questions. "Which" and "what" can also sit in front of a noun: <i>Which road?</i>',
+    detail:'<p><i><b>Who</b> called the doctor?</i> (pronoun, stands alone) <i><b>Which</b> road leads to Rome?</i> (adjective, describes "road")</p>',
+    latin:'<span lang="la">quis, quid</span> is the pronoun ("who? what?"); <span lang="la">quī, quae, quod</span> is the adjective ("which? what?") and agrees with its noun.',
+    practice:['S', { q:'What does the underlined word do?', s:'<u>Which</u> ship is yours?', o:['Stands alone (pronoun)','Describes a noun (adjective)'], a:1, w:'It describes "ship". Latin: <span lang="la">quae nāvis</span>.' }, { q:'What does the underlined word do?', s:'<u>Who</u> is at the door?', o:['Stands alone (pronoun)','Describes a noun (adjective)'], a:0, w:'No noun follows. Latin: <span lang="la">quis</span>.' }] },
+  infinitive:{ t:'Infinitives', broad:'An <b>infinitive</b> is the "to" form of a verb: <i>to carry, to be</i>. It can work like a noun.',
+    detail:'<p>As a subject: <i><b>To err</b> is human.</i> As an object: <i>I want <b>to learn</b>.</i> After verbs like can, want, begin, decide.</p><p>Infinitives have tenses too: <i>to carry</i> (present), <i>to have carried</i> (perfect), <i>to be about to carry</i> (future).</p>',
+    latin:'The present active infinitive is the 2nd principal part: <span lang="la">portāre</span>. <span lang="la">Possum</span>, <span lang="la">volō</span> and <span lang="la">dēbeō</span> are often followed by one.',
+    practice:[{ q:'Which word is the infinitive?', s:'The soldiers wanted to fight.', o:['wanted','to fight','soldiers'], a:1, w:'"To fight" is the "to" form.' }, { q:'What job does the underlined infinitive do?', s:'<u>To travel</u> is pleasant.', o:['Subject','Object'], a:0, w:'What is pleasant? To travel. It is the subject.' }, { q:'What job does the underlined infinitive do?', s:'Marcus began <u>to run</u>.', o:['Subject','Object'], a:1, w:'Began what? To run.' }] },
+  comparison:{ t:'Comparing', broad:'Adjectives and adverbs have three degrees: <b>positive</b> (tall), <b>comparative</b> (taller, more famous), and <b>superlative</b> (tallest, most famous, very famous).',
+    detail:'<p><i>Rome is <b>larger</b> than the town.</i> "Than" introduces what is being compared. <i>Rome is the <b>largest</b> city.</i></p><p>Some are irregular: <i>good, better, best</i>; <i>bad, worse, worst</i>. "Much larger" or "larger by much" shows how much bigger (degree of difference).</p>',
+    latin:'Comparative: <span lang="la">-ior, -ius</span>. Superlative: <span lang="la">-issimus</span> (or <span lang="la">-errimus, -illimus</span>). "Than" is <span lang="la">quam</span>, or the ablative of comparison. Latin irregulars match English: <span lang="la">bonus, melior, optimus</span>.',
+    practice:[{ q:'Which degree is the underlined word?', s:'This road is <u>longer</u> than that one.', o:['Positive','Comparative','Superlative'], a:1, w:'Comparing two things.' }, { q:'Which degree is the underlined word?', s:'She is the <u>bravest</u> soldier.', o:['Positive','Comparative','Superlative'], a:2, w:'The most of all.' }, { q:'Which degree is the underlined word?', s:'It was a <u>long</u> journey.', o:['Positive','Comparative','Superlative'], a:0, w:'No comparison.' }, { q:'Which degree is the underlined word?', s:'He spoke <u>more boldly</u> than his brother.', o:['Positive','Comparative','Superlative'], a:1, w:'A comparative adverb. Latin: <span lang="la">audācius</span>.' }, { q:'Which degree is the underlined word?', s:'This is the <u>best</u> plan.', o:['Positive','Comparative','Superlative'], a:2, w:'Irregular superlative of good. Latin: <span lang="la">optimus</span>.' }] },
+  tofor:{ t:'Kinds of "to" and "for"', broad:'Besides indirect objects, "to" and "for" can show who something helps or matters to, a purpose, or who has something.',
+    detail:'<p><b>Reference</b> (matters to): <i>The plan is useful <u>for the army</u></i>. <b>Purpose</b>: <i>They left soldiers <u>as a guard</u></i>. <b>Possession</b>: Latin says "there is a book to me" for "I have a book". <b>With adjectives</b>: <i>friendly <u>to the Romans</u>, dear <u>to me</u></i>.</p><p>Some English verbs take a direct object where Latin uses "to": <i>trust, obey, please, resist, favor, persuade</i>.</p>',
+    latin:'All of these use the <b>dative</b>: <span lang="la">amīcus Rōmānīs</span>; <span lang="la">mihi est liber</span> (I have a book); <span lang="la">ducī pāret</span> (he obeys the leader, literally "is obedient to").',
+    practice:['IO', { q:'Latin uses the dative for the underlined word. Why?', s:'The soldiers obey <u>the general</u>.', o:['Latin "obey" means "be obedient to"','It is the subject','It owns something'], a:0, w:'In English it looks like a direct object, but Latin <span lang="la">pāreō</span> takes the dative: <span lang="la">ducī pārent</span>.' }, { q:'What does the underlined phrase show?', s:'The island is friendly <u>to the Romans</u>.', o:['Who it is friendly to (dative with adjective)','Place to which'], a:0, w:'No motion: it is the dative with an adjective.' }, { q:'Which Latin idea matches this sentence?', s:'I have a horse.', o:['"There is a horse to me" (dative of possession)','"A horse of me" (genitive)'], a:0, w:'Latin: <span lang="la">Mihi est equus.</span>' }] },
+  cause:{ t:'When and why: time and cause clauses', broad:'Some clauses tell <b>when</b> something happened (<i>when, after, as soon as</i>) or <b>why</b> (<i>because, since</i>).',
+    detail:'<p><i><u>When the signal was given</u>, the soldiers attacked.</i> (time) <i><u>Because they were tired</u>, they rested.</i> (cause)</p><p>A cause can also be a single phrase: <i>He wept <u>for joy</u></i>.</p>',
+    latin:'Time: <span lang="la">ubi, postquam, simul atque</span> + indicative. Cause: <span lang="la">quod, quia</span> + indicative. A single-word cause uses the ablative: <span lang="la">gaudiō</span>.',
+    practice:[{ q:'What does the underlined clause tell?', s:'<u>After the sun set</u>, we went home.', o:['When','Why'], a:0, w:'It tells when.' }, { q:'What does the underlined clause tell?', s:'We stayed home <u>because it was raining</u>.', o:['When','Why'], a:1, w:'It gives the reason.' }, { q:'What does the underlined clause tell?', s:'<u>As soon as the leader arrived</u>, the battle began.', o:['When','Why'], a:0, w:'Time: <span lang="la">simul atque</span>.' }] },
+  reflexive:{ t:'Myself, himself: reflexive and intensive', broad:'<b>-self</b> words do two jobs. <b>Reflexive</b>: the action turns back on the subject (<i>He hurt <u>himself</u></i>). <b>Intensive</b>: it adds emphasis (<i>The king <u>himself</u> came</i>).',
+    detail:'<p>Test: take the -self word out. If the sentence still makes sense, it was intensive (emphasis). <i>The king himself came → The king came.</i> If it doesn\'t make sense, it was reflexive: <i>He hurt himself → He hurt.</i></p>',
+    latin:'Reflexive: <span lang="la">suī, sibi, sē</span> (and <span lang="la">suus</span>, "his own"), which always points back to the subject. Intensive: <span lang="la">ipse, ipsa, ipsum</span>. "The same" is <span lang="la">īdem</span>.',
+    practice:[{ q:'Reflexive or intensive?', s:'The soldiers defended <u>themselves</u>.', o:['Reflexive (action turns back)','Intensive (emphasis)'], a:0, w:'Remove it and "defended" has no object: reflexive, <span lang="la">sē</span>.' }, { q:'Reflexive or intensive?', s:'Caesar <u>himself</u> led the army.', o:['Reflexive (action turns back)','Intensive (emphasis)'], a:1, w:'"Caesar led the army" still works: intensive, <span lang="la">ipse</span>.' }, { q:'Reflexive or intensive?', s:'She saw <u>herself</u> in the water.', o:['Reflexive (action turns back)','Intensive (emphasis)'], a:0, w:'She saw whom? Herself. Reflexive.' }, { q:'Reflexive or intensive?', s:'I <u>myself</u> wrote the letter.', o:['Reflexive (action turns back)','Intensive (emphasis)'], a:1, w:'Just emphasis.' }] },
+  indstatement:{ t:'Indirect statement', broad:'<b>Indirect statement</b> reports what someone says, thinks, knows or sees, without quoting them: <i>He says <u>that the enemy are coming</u>.</i>',
+    detail:'<p>Direct: <i>He says, "The enemy are coming."</i> Indirect: <i>He says that the enemy are coming.</i></p><p>Verbs that introduce it: say, think, know, believe, hear, see, report, hope. English often uses "that", but sometimes leaves it out: <i>I know you are right.</i></p>',
+    latin:'Latin uses no word for "that". The subject goes into the <b>accusative</b> and the verb becomes an <b>infinitive</b>: <span lang="la">Dīcit hostēs venīre.</span> The infinitive\'s tense shows time relative to the main verb.',
+    practice:[{ q:'Is this direct or indirect statement?', s:'Marcus said that the bridge was broken.', o:['Direct (quoted)','Indirect (reported)'], a:1, w:'Reported with "that". Latin: accusative + infinitive.' }, { q:'Is this direct or indirect statement?', s:'Marcus said, "The bridge is broken."', o:['Direct (quoted)','Indirect (reported)'], a:0, w:'Quoted words.' }, { q:'What would be the Latin accusative subject?', s:'We know <u>that the girls</u> are singing.', o:['the girls','we'], a:0, w:'The subject of the reported statement goes into the accusative: <span lang="la">puellās cantāre</span>.' }, { q:'Is there an indirect statement?', s:'I think you are right.', o:['Yes, "that" is left out','No'], a:0, w:'"I think (that) you are right": what is thought is reported.' }] },
+  participle:{ t:'Participles', broad:'A <b>participle</b> is a verb used as an adjective: <i>the <u>running</u> water, the <u>captured</u> city</i>.',
+    detail:'<p>Present participle: <i>-ing</i> (<i>the singing girl</i>, happening at the same time). Perfect passive: <i>-ed, -en</i> (<i>the city, having been captured</i>, happened before). Future: <i>about to ...</i> (<i>about to fight</i>).</p><p>A participle describes a noun, but it can still have an object: <i>the soldier <u>carrying the flag</u></i>.</p>',
+    latin:'Latin participles agree with their noun like adjectives: <span lang="la">portāns</span> (carrying), <span lang="la">portātus</span> (having been carried), <span lang="la">portātūrus</span> (about to carry).',
+    practice:[{ q:'Which word is the participle?', s:'The frightened horses ran away.', o:['frightened','horses','ran'], a:0, w:'"Frightened" is a verb form describing the horses.' }, { q:'What noun does the underlined participle describe?', s:'We saw the soldiers <u>marching</u> to camp.', o:['soldiers','camp','we'], a:0, w:'The soldiers are marching.' }, { q:'What time does the participle show?', s:'The army, <u>about to attack</u>, waited for the signal.', o:['Same time (present)','Before (perfect)','After (future)'], a:2, w:'"About to" is future: <span lang="la">oppugnātūrus</span>.' }, { q:'What time does the participle show?', s:'The <u>captured</u> town was burned.', o:['Same time (present)','Before (perfect)','After (future)'], a:1, w:'It was captured first: perfect passive.' }] },
+  ablabs:{ t:'Absolute phrases', broad:'An <b>absolute phrase</b> is a noun plus a participle, set off by itself, that gives the background of the sentence: <i><u>The city having been captured</u>, the army left.</i>',
+    detail:'<p>It is not connected grammatically to the rest of the sentence. In good English, turn it into a clause: <i>When the city had been captured</i>, <i>Because the city was captured</i>, or <i>After capturing the city</i>.</p>',
+    latin:'Latin puts both the noun and the participle in the <b>ablative</b>: the <b>ablative absolute</b>, <span lang="la">urbe captā</span>.',
+    practice:[{ q:'Which part is the absolute phrase?', s:'The signal given, the soldiers charged.', o:['The signal given','the soldiers charged'], a:0, w:'Noun + participle, set apart: <span lang="la">signō datō</span>.' }, { q:'Which is a good translation of the absolute phrase?', s:'<span lang="la">Urbe captā</span>, the army left.', o:['After the city was captured','The captured city left'], a:0, w:'An ablative absolute becomes a "when/after/because" clause.' }] },
+  subjunctive:{ t:'Moods: indicative, imperative, subjunctive', broad:'<b>Mood</b> shows how the speaker sees the action. <b>Indicative</b>: facts and questions. <b>Imperative</b>: commands. <b>Subjunctive</b>: wishes, possibilities, purposes.',
+    detail:'<p>Indicative: <i>She is here.</i> Imperative: <i>Be here!</i> Subjunctive: <i>I wish she <u>were</u> here. If I <u>were</u> you... Let us <u>go</u>. They worked so that they <u>might</u> win.</i></p><p>English has only a few subjunctive forms left (<i>were, be, may, might, should</i>), but Latin uses the subjunctive all the time, mostly in clauses.</p>',
+    latin:'Present subjunctive changes the vowel (<span lang="la">portet, moneat, regat</span>); imperfect subjunctive is the infinitive + ending (<span lang="la">portāret</span>). Most subjunctives come after words like <span lang="la">ut, nē, cum</span> and question words.',
+    practice:['mood', { q:'Which mood is the underlined verb?', s:'I wish I <u>were</u> taller.', o:['Indicative','Imperative','Subjunctive'], a:2, w:'A wish, not a fact.' }, { q:'Which mood is the underlined verb?', s:'The farmer <u>is</u> in the field.', o:['Indicative','Imperative','Subjunctive'], a:0, w:'A fact.' }, { q:'Which mood is the underlined verb?', s:'<u>Carry</u> the water!', o:['Indicative','Imperative','Subjunctive'], a:1, w:'A command.' }, { q:'Which mood is the underlined verb?', s:'They worked hard so that they <u>might</u> win.', o:['Indicative','Imperative','Subjunctive'], a:2, w:'A purpose: subjunctive.' }] },
+  hortatory:{ t:'"Let us..."', broad:'English uses <b>let</b> to urge or encourage: <i>Let us go! Let them come!</i> It is a softer kind of command.',
+    detail:'<p><i>Let\'s</i> is "let us". This doesn\'t mean "allow us"; it means "we should".</p>',
+    latin:'Latin uses the present <b>subjunctive</b> alone: <span lang="la">Eāmus!</span> Let us go. Negative uses <span lang="la">nē</span>: <span lang="la">Nē timeāmus!</span> Let us not be afraid.',
+    practice:['mood', { q:'What does "let" mean here?', s:'<u>Let us fight</u> bravely!', o:['We should fight (urging)','Allow us to fight'], a:0, w:'Encouraging: hortatory subjunctive, <span lang="la">pugnēmus</span>.' }] },
+  purpose:{ t:'Purpose clauses', broad:'A <b>purpose clause</b> tells why someone does something, what they aim for: <i>They came <u>(in order) to help</u>, so that they might help</i>.',
+    detail:'<p>English often uses a plain infinitive for purpose: <i>He came <u>to see</u> the city.</i> Or "so that": <i>They hid <u>so that they would not be seen</u>.</i></p><p>Purpose is about intention, not what actually happened.</p>',
+    latin:'Latin <b>never</b> uses the infinitive for purpose. It uses <span lang="la">ut</span> (negative <span lang="la">nē</span>) + subjunctive: <span lang="la">Vēnit ut urbem vidēret.</span>',
+    practice:[{ q:'What does the underlined part show?', s:'The soldiers came <u>to defend the city</u>.', o:['Purpose (why)','Result (what happened)'], a:0, w:'Their aim. Latin: <span lang="la">ut urbem dēfenderent</span>.' }, { q:'What does the underlined part show?', s:'The storm was so strong <u>that the ships sank</u>.', o:['Purpose (why)','Result (what happened)'], a:1, w:'"So ... that" shows what happened: result.' }, { q:'What does the underlined part show?', s:'We whispered <u>so that the guard would not hear</u>.', o:['Purpose (why)','Result (what happened)'], a:0, w:'Intention, negative: <span lang="la">nē</span>.' }] },
+  indcommand:{ t:'Indirect commands', broad:'An <b>indirect command</b> reports an order or request: <i>He ordered them <u>to leave</u>.</i>',
+    detail:'<p>Direct: <i>"Leave!" he said.</i> Indirect: <i>He told them to leave. She begged us not to go. They urged him to fight.</i></p><p>Verbs: order, ask, beg, urge, persuade, warn.</p>',
+    latin:'Latin uses <span lang="la">ut</span> (negative <span lang="la">nē</span>) + subjunctive: <span lang="la">Eīs imperāvit ut discēderent.</span> (Only <span lang="la">iubeō</span> uses an infinitive.)',
+    practice:[{ q:'What is reported here?', s:'The general urged the soldiers to fight bravely.', o:['A command (indirect command)','A statement (indirect statement)','A question (indirect question)'], a:0, w:'An urging: <span lang="la">ut fortiter pugnārent</span>.' }, { q:'What is reported here?', s:'The general said that the soldiers fought bravely.', o:['A command (indirect command)','A statement (indirect statement)','A question (indirect question)'], a:1, w:'A reported fact.' }, { q:'What is reported here?', s:'She begged us not to leave.', o:['A command (indirect command)','A statement (indirect statement)','A question (indirect question)'], a:0, w:'Negative indirect command: <span lang="la">nē</span>.' }] },
+  fearing:{ t:'Fear clauses', broad:'After words of fearing, a clause says what someone is afraid might happen: <i>I fear <u>that he may fall</u>.</i>',
+    detail:'<p><i>They were afraid that the enemy would come. We fear that help will not arrive.</i></p>',
+    latin:'Watch out: Latin flips the words. <span lang="la">nē</span> means "that" and <span lang="la">ut</span> means "that ... not": <span lang="la">Timeō nē cadat</span>, I fear that he will fall. <span lang="la">Timeō ut veniat</span>, I fear that he will not come.',
+    practice:[{ q:'Which Latin word introduces this fear clause?', s:'I fear <u>that the bridge will fall</u>.', o:['nē','ut'], a:0, w:'Positive fear ("that") uses <span lang="la">nē</span>.' }, { q:'Which Latin word introduces this fear clause?', s:'We fear <u>that our friends will not come</u>.', o:['nē','ut'], a:1, w:'"That ... not" uses <span lang="la">ut</span> (or <span lang="la">nē nōn</span>).' }] },
+  sequence:{ t:'Sequence of tenses', broad:'The tense of the main verb controls the tense of the verb in the clause: <i>He says he <u>is</u> tired</i> but <i>He said he <u>was</u> tired</i>.',
+    detail:'<p>English shifts tenses after a past main verb too: <i>I know why she <u>is</u> crying → I knew why she <u>was</u> crying.</i></p>',
+    latin:'Primary sequence (main verb present or future) uses the present or perfect subjunctive. Secondary sequence (main verb past) uses the imperfect or pluperfect subjunctive.',
+    practice:[{ q:'Which fits?', s:'He asked why we ___ late.', o:['were','are'], a:0, w:'Past main verb ("asked") → past in the clause. Latin: secondary sequence, imperfect subjunctive.' }, { q:'Which fits?', s:'He asks why we ___ late.', o:['were','are'], a:1, w:'Present main verb → present. Latin: primary sequence.' }] },
+  indquestion:{ t:'Indirect questions', broad:'An <b>indirect question</b> reports a question inside a sentence: <i>I know <u>where he went</u>. She asked <u>who was coming</u>.</i>',
+    detail:'<p>Direct: <i>"Where did he go?"</i> Indirect: <i>I don\'t know where he went.</i> It starts with a question word (who, what, where, why, how, whether) but the sentence is not a question.</p>',
+    latin:'Latin uses the question word + <b>subjunctive</b>: <span lang="la">Sciō quō ierit.</span>',
+    practice:[{ q:'What is reported here?', s:'The teacher asked why we were laughing.', o:['A question (indirect question)','A statement (indirect statement)','A command (indirect command)'], a:0, w:'A question word starts the clause: subjunctive in Latin.' }, { q:'Is the underlined part an indirect question?', s:'Nobody knows <u>who built this bridge</u>.', o:['Yes','No'], a:0, w:'A question reported inside a statement.' }, { q:'Is the underlined part an indirect question?', s:'<u>Who built this bridge?</u>', o:['Yes','No'], a:1, w:'That is a direct question.' }] },
+  result:{ t:'Result clauses', broad:'A <b>result clause</b> tells what actually happened because of something: <i>He was <u>so</u> tired <u>that he fell asleep</u>.</i>',
+    detail:'<p>Look for a "so" word in the main clause: <i>so, such, so many, so great</i>. Then "that" gives the result.</p>',
+    latin:'Latin uses <span lang="la">ut</span> + subjunctive (negative <span lang="la">ut nōn</span>), usually after <span lang="la">tam, ita, tantus, tot, sīc</span>.',
+    practice:[{ q:'Purpose or result?', s:'The river was so deep that we could not cross.', o:['Purpose','Result'], a:1, w:'"So ... that": result, <span lang="la">ut nōn</span>.' }, { q:'Purpose or result?', s:'We built a bridge so that we could cross.', o:['Purpose','Result'], a:0, w:'Their aim: purpose.' }, { q:'Purpose or result?', s:'There were such great storms that the ships stayed in port.', o:['Purpose','Result'], a:1, w:'"Such ... that": result.' }] },
+  cum:{ t:'"When", "since", "although"', broad:'One clause can mean <b>when</b>, <b>since</b> (because), or <b>although</b>, and you have to decide from the meaning.',
+    detail:'<p><i><u>When the enemy arrived</u>, we fled.</i> <i><u>Since it was late</u>, we went home.</i> <i><u>Although he was brave</u>, he was afraid.</i></p>',
+    latin:'Latin <span lang="la">cum</span> + subjunctive can mean any of these. If the main clause has <span lang="la">tamen</span> (nevertheless), it is "although".',
+    practice:[{ q:'What does the clause mean here?', s:'<u>Although he was tired</u>, he kept working.', o:['When','Since','Although'], a:2, w:'Concessive: "although".' }, { q:'What does the clause mean here?', s:'<u>Since the road was blocked</u>, we turned back.', o:['When','Since','Although'], a:1, w:'A reason: causal.' }, { q:'What does the clause mean here?', s:'<u>When the sun rose</u>, the army marched.', o:['When','Since','Although'], a:0, w:'Time.' }] },
+  deponent:{ t:'Verbs that look passive but mean active', broad:'English has no exact match: some Latin verbs have <b>passive forms</b> but <b>active meanings</b>. Translate them as active.',
+    detail:'<p><span lang="la">hortātur</span> looks like "is urged" but means "he urges". <span lang="la">sequitur</span> means "he follows". Think of them as verbs that just happen to use passive endings.</p>',
+    latin:'Deponents show up in the dictionary with only three principal parts, all passive: <span lang="la">hortor, hortārī, hortātus sum</span>.',
+    practice:['voice', { q:'How do you translate a deponent verb?', s:'<span lang="la">Hostēs sequimur.</span>', o:['We follow the enemy','We are followed by the enemy'], a:0, w:'Passive form, active meaning.' }] },
+  irregular:{ t:'Irregular verbs', broad:'The most common verbs are often irregular in English and Latin: <i>be, go, have, want</i>. You memorize them.',
+    detail:'<p><i>I am, you are, he is</i>; <i>go, went, gone</i>. Latin\'s irregulars: <span lang="la">sum</span> (be), <span lang="la">possum</span> (be able), <span lang="la">eō</span> (go), <span lang="la">ferō</span> (carry), <span lang="la">volō, nōlō, mālō</span> (want, not want, prefer), <span lang="la">fīō</span> (become, be made).</p>',
+    latin:'Their endings are still the normal person endings (<span lang="la">-m/-ō, -s, -t, -mus, -tis, -nt</span>), so you can always tell who is acting.', practice:['tense','V'] },
+  impersonal:{ t:'Impersonal verbs', broad:'Some verbs have no real subject, just "it": <i><u>It is raining</u>. <u>It is necessary</u> to leave.</i>',
+    detail:'<p>The "it" doesn\'t refer to anything. The real idea often comes after: <i>It is necessary <u>to leave</u></i>, <i>It pleases me</i> = I like it.</p>',
+    latin:'Latin impersonals are 3rd person singular with no subject: <span lang="la">pluit</span> (it rains), <span lang="la">necesse est</span>, <span lang="la">licet</span> (it is allowed), <span lang="la">placet</span>.',
+    practice:['S', { q:'Is there a real subject?', s:'It is snowing.', o:['No, "it" doesn\'t refer to anything','Yes, "it" is a thing'], a:0, w:'Impersonal: <span lang="la">ningit</span>.' }] },
+  indefinite:{ t:'Someone, anyone, something', broad:'<b>Indefinite</b> words don\'t point to a specific person or thing: <i>someone, anyone, something, a certain man, each</i>.',
+    detail:'<p><i><u>Someone</u> is at the door. <u>A certain</u> farmer lived here. <u>Each</u> soldier carried a shield.</i></p>',
+    latin:'<span lang="la">aliquis</span> (someone), <span lang="la">quis</span> after <span lang="la">sī, nisi, nē, num</span> (anyone), <span lang="la">quīdam</span> (a certain), <span lang="la">quisque</span> (each).',
+    practice:['S', { q:'Which word is indefinite?', s:'A certain farmer lived near the river.', o:['A certain','farmer','river'], a:0, w:'Not a specific, named person: <span lang="la">quīdam</span>.' }] },
+  gerundive:{ t:'"Must be done"', broad:'English says what <b>must be done</b>: <i>The city <u>must be defended</u>. Carthage must be destroyed.</i>',
+    detail:'<p>The person who must do it comes after "by": <i>The city must be defended <u>by the soldiers</u></i>.</p>',
+    latin:'Latin uses the gerundive (<span lang="la">-ndus</span>) + <span lang="la">sum</span>: the <b>passive periphrastic</b>, <span lang="la">Urbs dēfendenda est</span>. The person is in the <b>dative</b> (dative of agent): <span lang="la">mīlitibus</span>.',
+    practice:['voice', { q:'Which Latin case shows the person in this sentence?', s:'The work must be done <u>by us</u>.', o:['Dative (dative of agent)','Ablative with ā/ab'], a:0, w:'With the passive periphrastic, the agent is dative: <span lang="la">nōbīs</span>.' }] },
+  gerund:{ t:'-ing words: gerunds', broad:'An -ing word can be a <b>noun</b> (a gerund: <i><u>Swimming</u> is fun</i>) or an <b>adjective</b> (a participle: <i>the <u>swimming</u> boy</i>).',
+    detail:'<p>Gerund (noun): <i>the art <u>of speaking</u>, fond of <u>reading</u></i>. Participle (adjective): <i>the <u>speaking</u> man</i>.</p>',
+    latin:'The Latin gerund is a verbal noun: <span lang="la">ars dīcendī</span>, the art of speaking. It has no nominative (Latin uses the infinitive for that). The supine (<span lang="la">-um, -ū</span>) shows purpose after verbs of motion or "in respect to": <span lang="la">mīrābile dictū</span>.',
+    practice:[{ q:'Is the underlined word a noun or an adjective?', s:'He is fond of <u>reading</u>.', o:['Noun (gerund)','Adjective (participle)'], a:0, w:'It is the object of "of".' }, { q:'Is the underlined word a noun or an adjective?', s:'The <u>sleeping</u> guard did not see us.', o:['Noun (gerund)','Adjective (participle)'], a:1, w:'It describes the guard.' }, { q:'Is the underlined word a noun or an adjective?', s:'<u>Running</u> is good exercise.', o:['Noun (gerund)','Adjective (participle)'], a:0, w:'It is the subject.' }] }
+};
+const CH_CONCEPTS = { 1:['subject','pn'], 2:['verb','do'], 3:['pn','place','questions'], 4:['poss'], 5:['place'], 6:['adj'], 7:['tense'], 8:['io'], 9:['withs'], 10:['principal','questions'],
+  11:['adv','tense'], 12:['tense'], 13:['imperative'], 14:['nounjobs'], 15:['withs'], 16:['nounjobs'], 17:['verb'], 18:['adj','withs'], 19:['voice'], 20:['voice'],
+  21:['numbers'], 22:['apposition'], 23:['ofs'], 24:['separation'], 25:['demonstr','time'], 26:['perspron'], 27:['relative'], 28:['interrog'], 29:['ofs'], 30:['time'],
+  31:['adv'], 32:['infinitive','irregular'], 33:['comparison'], 34:['comparison','tofor'], 35:['comparison'], 36:['comparison','cause'], 37:['reflexive'], 38:['infinitive'], 39:['indstatement','cause'], 40:['reflexive','tofor'],
+  41:['participle'], 42:['subjunctive'], 43:['hortatory'], 44:['purpose'], 45:['indcommand'], 46:['fearing','sequence'], 47:['indquestion'], 48:['result'], 49:['cum'], 50:['deponent','place'],
+  51:['ablabs','ofs'], 52:['irregular'], 53:['irregular','imperative','tofor'], 54:['indstatement'], 55:['indstatement','indcommand','indquestion'], 56:['impersonal'], 57:['tofor'], 58:['indefinite'], 59:['gerundive'], 60:['gerund'] };
+
+/* Rules of Latin, in our own words. [chapter, title, rule, example, practice: mode or 'g:concept'] */
+const RULES = [
+  [1, 'The subject is nominative', 'The subject of a sentence goes in the nominative case.', '<span lang="la">Puella</span> cantat. The girl sings.', 'cases'],
+  [1, 'Linking verbs take the nominative', 'A noun that renames the subject after <span lang="la">sum</span> is also nominative.', 'Iūlia est <span lang="la">poēta</span>. Julia is a poet.', 'g:pn'],
+  [2, 'Verbs agree with their subject', 'A verb\'s ending matches its subject in person and number.', 'Puella portat; puellae portant.', 'forms'],
+  [2, 'The subject can hide in the verb', 'If there is no nominative, the verb ending tells you the subject.', '<span lang="la">Ambulāmus.</span> We walk.', 'g:subject'],
+  [2, 'The direct object is accusative', 'The noun that receives the action goes in the accusative.', 'Agricola <span lang="la">equum</span> laudat.', 'cases'],
+  [2, 'Word order is free', 'Endings, not position, show who does what. The verb usually comes last.', 'Equum agricola laudat = Agricola equum laudat.', 'sentences'],
+  [3, 'Place where: in + ablative', 'To say where something is, use <span lang="la">in</span> with the ablative.', 'in <span lang="la">agrō</span>, in the field', 'g:place'],
+  [3, '-ne asks a yes-or-no question', 'Add <span lang="la">-ne</span> to the first word.', '<span lang="la">Estne</span> puella in casā?', 'g:questions'],
+  [4, 'Possession is genitive', 'The owner goes in the genitive: "of" or \'s.', 'fīlius <span lang="la">agricolae</span>, the farmer\'s son', 'cases'],
+  [5, 'Place to which: ad or in + accusative', 'Motion toward uses <span lang="la">ad</span> or <span lang="la">in</span> with the accusative.', 'in <span lang="la">silvam</span>, into the forest', 'g:place'],
+  [5, 'Place from which: ā, ē, dē + ablative', 'Motion away uses <span lang="la">ā/ab, ē/ex, dē</span> with the ablative.', 'ex <span lang="la">silvā</span>, out of the forest', 'g:place'],
+  [5, 'Neuters repeat nominative and accusative', 'A neuter noun\'s nominative and accusative are always the same, and in the plural they end in -a.', 'bellum, bellum; bella, bella', 'forms'],
+  [6, 'Adjectives agree with their nouns', 'An adjective matches its noun in gender, number and case, even if the endings look different.', 'agricola <span lang="la">bonus</span>', 'forms'],
+  [7, 'The imperfect means "was ...ing"', 'The imperfect (<span lang="la">-ba-</span>) shows ongoing or repeated past action.', 'portābat, he was carrying', 'g:tense'],
+  [7, 'Future: -bi- or -ē-', '1st and 2nd conjugations use <span lang="la">-bō, -bis, -bit</span>; 3rd and 4th use <span lang="la">-am, -ēs, -et</span>.', 'portābit; reget', 'forms'],
+  [8, 'The indirect object is dative', 'The person something is given, shown or told to goes in the dative.', 'Puerō librum dat.', 'cases'],
+  [9, 'Means is the ablative alone', 'A tool or thing used goes in the ablative, with no preposition.', 'gladiīs pugnant, they fight with swords', 'g:withs'],
+  [10, 'Learn all four principal parts', 'Every verb form is built from one of the four principal parts.', 'portō, portāre, portāvī, portātus', 'forms'],
+  [11, 'The perfect uses the third principal part', 'Drop the -ī of the third part and add <span lang="la">-ī, -istī, -it, -imus, -istis, -ērunt</span>.', 'portāvit, he carried', 'forms'],
+  [12, 'Pluperfect and future perfect add forms of sum', 'Perfect stem + <span lang="la">-eram</span> (had) or <span lang="la">-erō</span> (will have).', 'portāverat; portāverit', 'forms'],
+  [13, 'Commands use the imperative', 'Singular: the present stem. Plural: add <span lang="la">-te</span>.', 'portā! portāte!', 'forms'],
+  [13, 'The person spoken to is vocative', 'The vocative looks like the nominative, except 2nd declension -us → -e and -ius → -ī.', 'Mārce! Lūcī!', 'g:imperative'],
+  [14, 'Third declension: find the base in the genitive', 'The nominative can be anything, so drop <span lang="la">-is</span> from the genitive to find the base.', 'rēx, <span lang="la">rēg</span>is', 'forms'],
+  [15, 'Manner uses cum + ablative', 'How something is done: <span lang="la">cum</span> + ablative, or the ablative alone with an adjective.', 'magnā (cum) cūrā, with great care', 'g:withs'],
+  [16, 'I-stems have -ium in the genitive plural', 'I-stem nouns use <span lang="la">-ium</span>, and neuters use <span lang="la">-ī, -ia</span>.', 'cīvium; maria', 'forms'],
+  [18, 'Accompaniment uses cum + ablative', 'Together with someone: <span lang="la">cum</span> + ablative.', 'cum amīcīs, with friends', 'g:withs'],
+  [19, 'Passive endings: -r, -ris, -tur, -mur, -minī, -ntur', 'Passive verbs swap the active person endings for passive ones.', 'portātur, he is carried', 'forms'],
+  [20, 'The agent is ā/ab + ablative', 'With a passive verb, the person who does the action is <span lang="la">ā/ab</span> + ablative.', 'ā puerō portātur', 'g:voice'],
+  [20, 'The perfect passive uses the participle + sum', 'Fourth principal part + a form of <span lang="la">sum</span>. The participle agrees with the subject.', 'portāta est, she was carried', 'forms'],
+  [22, 'Appositives match case', 'A noun that renames another noun is in the same case.', 'Caesar, <span lang="la">imperātor</span>', 'g:apposition'],
+  [24, 'Separation is ablative', 'Verbs of freeing, keeping from and lacking take the ablative.', 'perīculō līberāre', 'g:separation'],
+  [25, 'Time when is ablative', 'When something happens: ablative, no preposition.', 'prīmā <span lang="la">hōrā</span>', 'g:time'],
+  [27, 'Relatives: gender and number from the antecedent, case from the clause', 'A relative pronoun agrees with its antecedent in gender and number, but its case comes from its own clause.', 'puer <span lang="la">quem</span> vīdī', 'g:relative'],
+  [29, 'Fourth declension: -us, -ūs', 'Fourth declension nouns have <span lang="la">-ūs</span> in the genitive singular.', 'manus, manūs', 'forms'],
+  [30, 'How long and how far are accusative', 'Duration of time and extent of space use the accusative.', 'trēs <span lang="la">diēs</span>', 'g:time'],
+  [31, 'Fifth declension: -ēs, -eī', 'Fifth declension nouns have <span lang="la">-eī</span> in the genitive singular.', 'rēs, reī', 'forms'],
+  [33, '"Than" is quam or the ablative', 'After a comparative, use <span lang="la">quam</span> or the ablative of comparison.', 'altior <span lang="la">patre</span>', 'g:comparison'],
+  [36, 'Degree of difference is ablative', 'How much more: the ablative.', 'multō altior, taller by much', 'g:comparison'],
+  [37, 'ipse emphasizes; sē reflects', '<span lang="la">ipse</span> adds emphasis; <span lang="la">sē</span> points back to the subject.', 'rēx ipse; sē dēfendit', 'g:reflexive'],
+  [39, 'Indirect statement: accusative + infinitive', 'After verbs of saying, thinking and knowing, the subject goes into the accusative and the verb becomes an infinitive.', 'Dīcit <span lang="la">hostēs venīre</span>.', 'g:indstatement'],
+  [40, 'Reflexives point to the subject', '<span lang="la">suī, sibi, sē</span> and <span lang="la">suus</span> refer back to the subject.', 'Suōs laudat, he praises his own (men)', 'g:reflexive'],
+  [41, 'Participles agree like adjectives', 'A participle agrees with its noun in gender, number and case.', 'puellam <span lang="la">cantantem</span>', 'g:participle'],
+  [42, 'Subjunctive: change the vowel', 'Present subjunctive: <span lang="la">-e-</span> in the 1st conjugation, <span lang="la">-a-</span> in the others ("we fear a liar", "we beat a giant").', 'portet; moneat; regat', 'forms'],
+  [43, 'Let us: hortatory subjunctive', 'The present subjunctive alone can mean "let us" or "let them".', 'Eāmus!', 'g:hortatory'],
+  [44, 'Purpose: ut/nē + subjunctive', 'Latin never uses an infinitive for purpose.', 'Vēnit ut vidēret.', 'g:purpose'],
+  [45, 'Indirect command: ut/nē + subjunctive', 'Reported orders and requests use <span lang="la">ut/nē</span> + subjunctive (except <span lang="la">iubeō</span>).', 'Imperāvit ut īrent.', 'g:indcommand'],
+  [46, 'Fear clauses flip ut and nē', 'After fearing, <span lang="la">nē</span> = that, <span lang="la">ut</span> = that ... not.', 'Timeō nē cadat.', 'g:fearing'],
+  [46, 'Sequence of tenses', 'Present or future main verb → present or perfect subjunctive. Past main verb → imperfect or pluperfect subjunctive.', 'Rogat quid faciam; rogāvit quid facerem.', 'g:sequence'],
+  [47, 'Indirect questions take the subjunctive', 'A question word inside a sentence is followed by the subjunctive.', 'Sciō quis sīs.', 'g:indquestion'],
+  [48, 'Result: ut/ut nōn + subjunctive', 'Look for <span lang="la">tam, ita, tantus, tot</span> earlier in the sentence.', 'Tam fortis erat ut vinceret.', 'g:result'],
+  [49, 'Cum + subjunctive: when, since, although', 'Decide from context; <span lang="la">tamen</span> signals "although".', 'Cum hostēs vēnissent, fūgimus.', 'g:cum'],
+  [50, 'Deponents: passive form, active meaning', 'Translate deponent verbs as active.', 'hortātur, he urges', 'g:deponent'],
+  [50, 'Locative: at a city or town', 'Names of cities and towns use the locative instead of in + ablative.', 'Rōmae, at Rome', 'g:place'],
+  [51, 'Ablative absolute', 'A noun and participle in the ablative, set off from the sentence, give the background.', 'Urbe captā, discessērunt.', 'g:ablabs'],
+  [53, 'Negative commands: nōlī + infinitive', 'Don\'t: <span lang="la">nōlī</span> (one person), <span lang="la">nōlīte</span> (more than one) + infinitive.', 'Nōlī timēre!', 'g:imperative'],
+  [53, 'Dative of possession', '<span lang="la">sum</span> + dative can mean "to have".', 'Mihi est liber. I have a book.', 'g:tofor'],
+  [57, 'Some verbs take the dative', 'Verbs like <span lang="la">pāreō, crēdō, faveō, persuādeō, resistō</span> take the dative, not the accusative.', 'Ducī pārent.', 'g:tofor'],
+  [59, 'Passive periphrastic: must be done', 'Gerundive + <span lang="la">sum</span>; the person is dative.', 'Carthāgō dēlenda est.', 'g:gerundive'],
+  [60, 'Gerund: a verbal noun', 'The gerund is a verb used as a noun in the genitive, dative, accusative or ablative.', 'ars dīcendī', 'g:gerund']
+];
+
+/* ---------- a test in progress keeps Charts and Rules closed ---------- */
+const testActive = () => !!(T && T.items && T.i < T.n);
+const lockedMsg = what => '<div class="sheet"><p><b>' + what + ' are closed while you are taking a test.</b> Finish or quit the test first.</p><p><button type="button" class="btn" data-mode="test">Back to the test</button></p></div>';
+
+/* ---------- Grammar: practice concepts in English first, then in Latin ---------- */
+const EB = EBANK.map(line => { const parts = line.split(' | '), tags = (parts[1] || '').split(' ');
+  const toks = parts[0].split(' ').map(tok => { const m = tok.match(/^(.+?)(?::([A-Z]+))?([.,!?;]*)$/); return { w: m[1], r: m[2] || '', p: m[3] || '' }; });
+  return { toks, tn: tags[0] === '-' ? null : tags[0], voice: tags[1] || 'act', mood: tags[2] || 'stmt' }; });
+let GQ = null, GS = { tried:0, right:0 };
+const ebWords = (b, r) => b.toks.filter(t => t.r === r).map(t => t.w).join(' ');
+const ebText = (b, mark) => b.toks.map(t => (t.r === mark ? '<u>' + esc(t.w) + '</u>' : esc(t.w)) + esc(t.p)).join(' ');
+function ebRoles(b){
+  const out = []; let prev = null;
+  b.toks.forEach(t => { if (!t.r){ prev = null; return; } if (prev && prev.r === t.r && t.r === 'V'){ prev.w += ' ' + t.w; return; } prev = { r: t.r, w: t.w }; out.push(prev); });
+  return '<span class="roles">' + out.map(x => '<span><b>' + esc(x.w) + '</b> ' + EROLE[x.r] + '</span>').join('') + '</span>';
+}
+function conceptsFor(chs){ const ks = []; chs.forEach(c => (CH_CONCEPTS[c] || []).forEach(k => { if (!ks.includes(k)) ks.push(k); })); return ks; }
+const conceptsUpTo = () => conceptsFor(CHAPTERS.filter(c => c <= maxCh()));
+const conceptCh = k => +Object.keys(CH_CONCEPTS).find(c => CH_CONCEPTS[c].includes(k));
+function gEnQ(type, key){
+  if (typeof type === 'object') return { kind:'choice', key, task: type.q, s: type.s, opts: type.o.map((o, i) => ({ id: String(i), label: o })), correct:[String(type.a)], why: type.w };
+  if (type === 'tense'){
+    const tns = tensesUpTo(VB.porto, maxCh()), b = pick(EB.filter(x => x.tn && tns.includes(x.tn)));
+    return { kind:'choice', key, task:'What tense is the underlined verb?', s: ebText(b, 'V'), opts: tns.map(t => ({ id:t, label: ETENSE[t][0], small: ETENSE[t][1] })), correct:[b.tn],
+      why: '"' + esc(ebWords(b, 'V')) + '" is ' + ETENSE[b.tn][0].toLowerCase() + ': "' + ETENSE[b.tn][1] + '".' };
+  }
+  if (type === 'voice'){
+    const b = pick(Math.random() < 0.5 ? EB.filter(x => x.voice === 'pas') : EB.filter(x => x.voice === 'act' && x.mood !== 'cmd' && x.toks.some(t => t.r === 'S')));
+    const S0 = ebWords(b, 'S');
+    return { kind:'choice', key, task:'Is the underlined verb active or passive?', s: ebText(b, 'V'), opts:[{ id:'act', label:'Active', small:'the subject does it' }, { id:'pas', label:'Passive', small:'the subject receives it' }], correct:[b.voice],
+      why: b.voice === 'pas' ? 'The subject, "' + esc(S0) + '", receives the action. Look for a form of "be" plus a word like carried or seen.' : 'The subject, "' + esc(S0) + '", does the action.' };
+  }
+  if (type === 'mood'){
+    const b = pick(EB), M = { stmt:'Statement', q:'Question', cmd:'Command' };
+    return { kind:'choice', key, task:'What kind of sentence is this?', s: ebText(b, ''), opts: Object.keys(M).map(m => ({ id:m, label: M[m] })), correct:[b.mood],
+      why: b.mood === 'cmd' ? 'It tells someone to do something: the imperative mood.' : b.mood === 'q' ? 'It asks something.' : 'It tells a fact: the indicative mood.' };
+  }
+  const has = EB.filter(b => b.toks.some(t => t.r === type)), not = EB.filter(b => !b.toks.some(t => t.r === type));
+  const b = ETASK[type][2] && not.length && Math.random() < (type === 'S' ? 0.25 : 0.3) ? pick(not) : pick(has);
+  const valid = b.toks.map((t, i) => t.r === type ? i : -1).filter(i => i >= 0);
+  let why;
+  if (valid.length) why = 'The ' + EROLE[type] + ' is <b>"' + esc(ebWords(b, type)) + '"</b>. ' + ETASK[type][1];
+  else if (type === 'S') why = 'This is a command. The subject "you" is understood, so there is <b>no subject word</b>. Latin does this too, and Latin often leaves out the subject even in statements, because the verb ending already says who.';
+  else if (type === 'DO') why = 'Nothing receives the action, so there is <b>no direct object</b>.' + (b.toks.some(t => t.r === 'PN') ? ' "' + esc(ebWords(b, 'PN')) + '" renames the subject after a linking verb, so it is not an object.' : b.voice === 'pas' ? ' The verb is passive: the subject receives the action instead.' : '');
+  else why = 'There is no ' + EROLE[type] + ' in this sentence. ' + ETASK[type][1];
+  return { kind:'tap', key, lang:'en', task: ETASK[type][0], words: b.toks, valid, none: ETASK[type][2], why: why + '<br>' + ebRoles(b) };
+}
+/* Latin: subject, direct object, verb, using the chapters' own sentences */
+function laInfo(s){
+  if (/[,;:!?]/.test(s.la)) return null;
+  const toks = words(s.la), verbs = [];
+  toks.forEach((w, k) => { const r = lookupWord(w); if (r && r.hits.some(h => h.vkey && h.i !== undefined && !h.ptc)) verbs.push(k); });
+  if (verbs.length !== 1) return null;
+  const vh = lookupWord(toks[verbs[0]]).hits.find(h => h.vkey && h.i !== undefined);
+  if (['sum','possum','fio'].includes(vh.vkey) || toks.some(w => /^(est|sunt|erat|erant|esse)$/.test(strip(w)))) return null;
+  const jobs = caseJobs(s), noms = jobs.filter(j => j.job === 'nom').map(j => j.k), accs = jobs.filter(j => j.job === 'acc').map(j => j.k);
+  if (noms.length > 1 && !toks.some(w => strip(w) === 'et' || /que$/.test(strip(w)))) return null;
+  if (noms.length && [0, 1, 3, 4].includes(vh.i)) return null;
+  return { s, toks, verb: verbs[0], vh, noms, accs };
+}
+let LAPOOL = null, LAPOOL_KEY = '';
+function gLaQ(){
+  const key = state.chs.join(',');
+  if (LAPOOL_KEY !== key){ LAPOOL_KEY = key; LAPOOL = SENTS.filter(s => s.ch <= maxCh()).map(laInfo).filter(Boolean); }
+  if (!LAPOOL.length) return null;
+  const here = LAPOOL.filter(x => state.chs.includes(x.s.ch)), I = pick(here.length && Math.random() < 0.7 ? here : LAPOOL);
+  const ws = I.toks.map((w, k) => ({ w, p: k === I.toks.length - 1 ? (I.s.la.match(/[.?!]$/) || [''])[0] : '' }));
+  const types = ['S','S','V'].concat(I.s.ch < 30 ? ['DO','DO'] : []), type = pick(types), vw = I.toks[I.verb];
+  const tail = '<br><span class="roles"><span>Meaning: ' + esc(I.s.en) + '</span></span>';
+  if (type === 'V') return { kind:'tap', lang:'la', task:'Tap the verb', words: ws, valid:[I.verb], none:null, why: '<span lang="la">' + esc(vw) + '</span> is the verb: ' + esc(I.vh.parse) + ', "' + esc(I.vh.gloss) + '".' + tail };
+  if (type === 'S') return { kind:'tap', lang:'la', task:'Tap the subject', words: ws, valid: I.noms, none:'No subject word: it is in the verb ending',
+    why: (I.noms.length ? I.noms.map(k => '<span lang="la">' + esc(I.toks[k]) + '</span>').join(' and ') + ' is nominative, so it is the subject. The verb <span lang="la">' + esc(vw) + '</span> agrees with it.'
+      : 'No word here is nominative, so there is <b>no subject word</b>. The verb ending of <span lang="la">' + esc(vw) + '</span> shows the subject: "' + WHO_LONG[I.vh.i] + '".') + tail };
+  return { kind:'tap', lang:'la', task:'Tap the direct object', words: ws, valid: I.accs, none:'There is no direct object',
+    why: (I.accs.length ? I.accs.map(k => '<span lang="la">' + esc(I.toks[k]) + '</span>').join(' and ') + ' is accusative, so it is the direct object.' : 'No word is in the accusative as a direct object, so there is <b>no direct object</b>.') + tail };
+}
+function makeGq(){
+  if (state.gm === 'la' && !state.gconcept){ const q = gLaQ(); if (q) return q; }
+  const key = state.gconcept && CONCEPTS[state.gconcept] ? state.gconcept : pick(Math.random() < 0.7 && conceptsFor(state.chs).length ? conceptsFor(state.chs) : conceptsUpTo());
+  return gEnQ(pick(CONCEPTS[key].practice), key);
+}
+function gqHTML(q){
+  const done = q.picked !== undefined && q.picked !== null;
+  let inner, opts = '';
+  if (q.kind === 'tap'){
+    inner = '<p class="gsent"' + (q.lang === 'la' ? ' lang="la"' : '') + '>' + q.words.map((t, i) => { let cls = 'gw';
+      if (done && q.valid.includes(i)) cls += ' right'; else if (done && q.picked === String(i)) cls += ' wrong';
+      return '<button type="button" class="' + cls + '" data-gw="' + i + '"' + (done ? ' disabled' : '') + '>' + esc(t.w) + '</button>' + esc(t.p); }).join(' ') +
+      (q.lang === 'la' ? ' <button type="button" class="say" data-say="' + esc(q.words.map(t => t.w).join(' ')) + '" aria-label="Hear it" title="Hear it">🔊</button>' : '') + '</p>';
+    if (q.none) opts = '<div class="opts"><button type="button" class="opt' + (done && !q.valid.length ? ' right' : done && q.picked === 'none' ? ' wrong' : '') + '" data-gw="none"' + (done ? ' disabled' : '') + '>' + esc(q.none) + '</button></div>';
+  } else {
+    inner = '<p class="gsent">' + q.s + '</p>';
+    opts = '<div class="opts">' + q.opts.map(o => { let cls = 'opt', mark = '';
+      if (done && q.correct.includes(o.id)){ cls += ' right'; mark = '<span aria-hidden="true">✓ </span>'; } else if (done && q.picked === o.id){ cls += ' wrong'; mark = '<span aria-hidden="true">✗ </span>'; }
+      return '<button type="button" class="' + cls + '" data-gpick="' + esc(o.id) + '"' + (done ? ' disabled' : '') + '>' + mark + esc(o.label) + (o.small ? '<small>' + esc(o.small) + '</small>' : '') + '</button>'; }).join('') + '</div>';
+  }
+  return '<section class="tablet"><div class="wax"><p class="task">' + esc(q.task) + '</p>' + inner + '</div></section>' + opts +
+    '<div class="gen" aria-live="polite">' + (done ? '<button type="button" class="btn paper" data-act="gnext">Next question</button><p>' + (q.ok ? '<b>Right.</b> ' : '<b>Not yet.</b> ') + q.why + '</p>' : '') + '</div>';
+}
+const LA_PRACTICE = { subject:'la', verb:'la', do:'la', nounjobs:'la' };
+VIEWS.grammar = function(){
+  if (!GQ) GQ = makeGq();
+  const C0 = state.gconcept && CONCEPTS[state.gconcept];
+  const count = '<p class="count">' + (GS.tried ? GS.right + ' of ' + GS.tried + ' right so far' : C0 ? 'Practice the idea in English, then in Latin.' : 'Find the job each word does.') + '</p>';
+  if (C0){
+    const ch = conceptCh(state.gconcept);
+    return '<div class="notes gdetail"><p class="backline"><button type="button" class="linkish" data-gconcept="">← All grammar practice</button></p><h2>' + C0.t + '</h2><p class="gbroad">' + C0.broad + '</p>' + C0.detail +
+      '<h3>In Latin</h3><p>' + C0.latin + '</p></div>' +
+      '<div class="above"><h3 class="gph">Practice it in English first</h3>' + count + '</div>' + gqHTML(GQ) +
+      '<p class="gtolat"><button type="button" class="tool" data-glatin="' + state.gconcept + '">Now practice it in Latin (chapter ' + ch + ')</button></p>';
+  }
+  const seg = '<div class="seg" role="group" aria-label="Language"><span class="seglab">Practice:</span>' + [['en','In English'],['la','In Latin']].map(o => '<button type="button" data-gm="' + o[0] + '" aria-pressed="' + (state.gm === o[0]) + '">' + o[1] + '</button>').join('') + '</div>';
+  const ks = conceptsUpTo(), here = conceptsFor(state.chs);
+  const picker = '<details class="sheet gpick"><summary>Learn a concept step by step</summary><p>Each one explains the idea in English, shows how Latin does it, and gives practice. Your chapters\' concepts come first.</p><div class="gplist">' +
+    here.concat(ks.filter(k => !here.includes(k))).map(k => '<button type="button" class="tool" data-gconcept="' + k + '">' + CONCEPTS[k].t + '</button>').join('') + '</div></details>';
+  return '<div class="above">' + seg + count + '</div>' + picker + gqHTML(GQ);
+};
+function gAnswer(id){
+  const q = GQ; if (!q || (q.picked !== undefined && q.picked !== null)) return;
+  q.picked = id;
+  q.ok = q.kind === 'tap' ? (id === 'none' ? !q.valid.length : q.valid.includes(+id)) : q.correct.includes(id);
+  GS.tried++; if (q.ok) GS.right++;
+  bump(1, q.ok, null, q.key ? Math.min(maxCh(), Math.max(conceptCh(q.key) || 1, state.chs[0])) : maxCh());
+  save(); render('[data-act="gnext"]');
+}
+function engBox(c){
+  const ks = CH_CONCEPTS[c] || []; if (!ks.length) return '';
+  return '<div class="engfirst"><h3>In English first</h3>' + ks.map(k => '<p><b>' + CONCEPTS[k].t + '.</b> ' + CONCEPTS[k].broad + '</p><p><button type="button" class="tool" data-gdetail="' + k + '">Go into detail: ' + CONCEPTS[k].t.toLowerCase() + '</button></p>').join('') + '</div>';
+}
+
+/* ---------- Parse it: tap any word in a sentence and say what it is ---------- */
+let PZ = null;
+function newParse(){ const pool = SENTS.filter(inCh); const s = pick(pool.length ? pool : SENTS.filter(x => x.ch <= maxCh())); return { s, toks: words(s.la), k:null, pos:null, cn:null, pt:null, pp:null, done:false, ok:null }; }
+const POSL = { noun:'Noun', verb:'Verb', adj:'Adjective or pronoun', other:'Other: preposition, adverb, or conjunction' }, POSA = { noun:'a noun', verb:'a verb', adj:'an adjective or pronoun', other:'a preposition, adverb, or conjunction' };
+function parseInfo(P){
+  const w = P.toks[P.k], r = lookupWord(w), hits = r ? r.hits : [], pos = new Set();
+  hits.forEach(h => { if (h.nom) pos.add('noun'); else if (h.vkey && h.i !== undefined) pos.add('verb'); else if (h.ptc || h.ptcAdj){ pos.add('adj'); pos.add('verb'); } else if (h.adj || h.rel || h.ci !== undefined) pos.add('adj'); else if (String(h.vid).startsWith('v:')) pos.add('verb'); else pos.add('other'); });
+  const job = (caseJobs(P.s).find(j => j.k === P.k) || {}).job, jci = { nom:0, gen:1, acc:3, ad:3, in:4, cum:4 }[job];
+  let cn = hits.filter(h => h.ci !== undefined && h.num).map(h => h.num + h.ci);
+  if (jci !== undefined && cn.some(id => +id.slice(2) === jci)) cn = cn.filter(id => +id.slice(2) === jci);
+  const vt = hits.filter(h => h.vkey && h.i !== undefined && h.tn).map(h => 't' + h.tn + h.i);
+  return { w, hits, pos, cn: [...new Set(cn)], vt: [...new Set(vt)], job };
+}
+function parseFinish(P, ok){ P.done = true; P.ok = ok; bump(1, ok, null, P.s.ch); save(); }
+function parseHTML(){
+  if (!PZ) PZ = newParse();
+  const P = PZ, punct = (P.s.la.match(/[.?!]$/) || [''])[0];
+  const sent = P.toks.map((w, k) => lookupWord(w) ? '<button type="button" class="gw' + (P.k === k ? ' sel' : '') + '" data-pw="' + k + '"' + (P.k !== null ? ' disabled' : '') + '>' + esc(w) + '</button>' : esc(w)).join(' ') + punct;
+  let step = '';
+  if (P.k === null) step = '<div class="gen"><p>Tap any word in the sentence to parse it.</p></div>';
+  else {
+    const I = parseInfo(P), btn = (attr, id, label, chosen, right, small) => { let cls = 'opt', mark = '';
+      if (right){ cls += ' right'; mark = '<span aria-hidden="true">✓ </span>'; } else if (chosen && (P.done || P.pos)){ cls += ' wrong'; mark = '<span aria-hidden="true">✗ </span>'; }
+      return '<button type="button" class="' + cls + '" ' + attr + '="' + id + '"' + (chosen || P.done ? ' disabled' : '') + '>' + mark + esc(label) + (small ? '<small>' + esc(small) + '</small>' : '') + '</button>'; };
+    step += '<p class="kstep"><small>1. What part of speech is <span lang="la">' + esc(I.w) + '</span>?</small></p><div class="opts">' +
+      Object.keys(POSL).map(p => btn('data-ppos', p, POSL[p], P.pos === p, P.pos && I.pos.has(p) && (P.pos === p || P.done))).join('') + '</div>';
+    if (P.pos && I.pos.has(P.pos) && (P.pos === 'noun' || P.pos === 'adj') && I.cn.length){
+      step += '<p class="kstep"><small>2. Which case and number?</small></p><div class="opts tri" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
+        CASES.flatMap((c, ci) => ['sg','pl'].map(n => n + ci)).map(id => btn('data-pcn', id, cap(SLOT(id.slice(0, 2), +id.slice(2))), P.cn === id, P.done && I.cn.includes(id))).join('') + '</div>';
+    } else if (P.pos === 'verb' && I.pos.has('verb') && I.vt.length){
+      const tns = [...new Set(tensesUpTo(VB.porto, maxCh()).concat(I.vt.map(x => x.slice(1, -1))))];
+      step += '<p class="kstep"><small>2. Which tense?</small></p><div class="opts tri" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + tns.map(t => btn('data-ptn', t, cap(TNAME[t]), P.pt === t, P.done && I.vt.some(x => x.slice(1, -1) === t))).join('') + '</div>' +
+        '<p class="kstep"><small>3. Who is doing it?</small></p><div class="opts tri" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + WHO_SHORT.map((w, i) => btn('data-ppr', i, w, P.pp === i, P.done && I.vt.some(x => +x.slice(-1) === i))).join('') + '</div>';
+    }
+    if (P.done){
+      const jobLine = I.job && P.pos === 'noun' ? '<p>In this sentence it is doing this job: <b>' + esc(JOBS[I.job][0]) + '</b> (' + JOBS[I.job][1] + ').</p>' : '';
+      step += '<div class="gen" aria-live="polite"><p>' + (P.ok ? '<b>Right.</b>' : '<b>Not yet.</b> It is ' + [...I.pos].map(p => POSA[p]).join(' or ') + '.') + '</p><dl class="desc">' + describe(I.w) + '</dl>' + jobLine +
+        '<p>The sentence means: ' + esc(P.s.en) + '</p><p><button type="button" class="btn paper" data-act="pagain">Parse another word</button> <button type="button" class="btn quiet" data-act="pnew">New sentence</button></p></div>';
+    }
+  }
+  return '<section class="tablet"><div class="wax"><p class="task">Parse it</p><p class="gsent" lang="la">' + sent + ' <button type="button" class="say" data-say="' + esc(P.s.la) + '" aria-label="Hear it" title="Hear it">🔊</button></p></div></section>' + step;
+}
+function parseClick(t){
+  const P = PZ; if (!P) return false;
+  if (t.dataset.pw !== undefined && P.k === null){ P.k = +t.dataset.pw; return true; }
+  if (P.k === null || P.done) return false;
+  const I = parseInfo(P);
+  if (t.dataset.ppos && !P.pos){ P.pos = t.dataset.ppos;
+    const more = I.pos.has(P.pos) && (((P.pos === 'noun' || P.pos === 'adj') && I.cn.length) || (P.pos === 'verb' && I.vt.length));
+    if (!more) parseFinish(P, I.pos.has(P.pos)); return true; }
+  if (t.dataset.pcn && P.pos){ P.cn = t.dataset.pcn; parseFinish(P, I.cn.includes(P.cn)); return true; }
+  if (t.dataset.ptn && P.pos){ P.pt = t.dataset.ptn; if (P.pp !== null) parseFinish(P, I.vt.includes('t' + P.pt + P.pp)); return true; }
+  if (t.dataset.ppr !== undefined && P.pos){ P.pp = +t.dataset.ppr; if (P.pt) parseFinish(P, I.vt.includes('t' + P.pt + P.pp)); return true; }
+  return false;
+}
+{ const f = VIEWS.cases; VIEWS.cases = function(){
+  const lesson = lessonHTML(), seg = '<div class="above"><div class="seg" role="group" aria-label="Cases drill"><span class="seglab">Drill:</span>' + [['case','Name the case'],['parse','Parse it']].map(o => '<button type="button" data-km="' + o[0] + '" aria-pressed="' + (state.km === o[0]) + '">' + o[1] + '</button>').join('') + '</div></div>';
+  if (state.km === 'parse') return lesson + seg + parseHTML();
+  const body = f.call(this); return lesson + seg + (body.startsWith(lesson) ? body.slice(lesson.length) : body);
+}; }
+
+/* ---------- Synopsis: one verb, one person, every tense ---------- */
+function makeSyn(){
+  if (!DICT || !DPOOL){ loadDict(); return null; }
+  for (let t = 0; t < 40; t++){
+    const i = pick(DPOOL.v), e = DICT[i], c = dConj(e); if (t < 30 && !dTaught('c' + c)) continue;
+    const p = Math.floor(Math.random() * 6), tns = tensesUpTo(VB.porto, maxCh());
+    const pas = maxCh() >= ({ '1':19, '2':20, '3':23, '3io':24, '4':30 })[c] && e[4] !== 'INTRANS';
+    const rows = tns.map(tn => ({ tn, a: dVerb(e, tn, 'act', 'ind', p), p: pas ? dVerb(e, tn, 'pas', 'ind', p) : null }));
+    if (rows.some(r => !r.a || (pas && !r.p))) continue;
+    return { i, e, p, pas, rows, vals:{}, res:null, hint:false };
+  }
+  return null;
+}
+function synHTML(){
+  if (!F.syn) F.syn = makeSyn();
+  const Y0 = F.syn;
+  if (!Y0) return '<div class="sheet"><p>' + (DICT_FAILED ? 'The dictionary file could not be loaded.' : 'Loading new verbs…') + '</p></div>';
+  const cell = (k, ans) => { const st = Y0.res ? (Y0.res[k] ? ' ok' : ' no') : '';
+    return '<input class="cell' + st + '" data-scell="' + k + '" type="text" lang="la" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="' + esc(k) + '" value="' + esc(Y0.vals[k] || '') + '"' + (Y0.res ? ' readonly' : '') + '>' +
+      (Y0.res && !Y0.res[k] ? '<span class="fix" lang="la">' + esc(ans) + '</span>' : ''); };
+  const rows = Y0.rows.map(r => '<tr><td class="case">' + cap(TNAME[r.tn]) + '</td><td>' + cell(r.tn + 'a', r.a) + '</td>' + (Y0.pas ? '<td>' + cell(r.tn + 'p', r.p) + '</td>' : '') + '</tr>').join('');
+  const n = Y0.res ? Object.values(Y0.res).filter(Boolean).length : 0, tot = Y0.rows.length * (Y0.pas ? 2 : 1);
+  const fb = Y0.res ? (n === tot ? '<p class="good"><strong>All ' + n + ' right.</strong></p>' : '<p class="bad"><strong>' + n + ' of ' + tot + ' right.</strong> The correct form is under each miss. Missed forms went to Review.</p>') : '';
+  return '<section class="tablet"><div class="wax"><p class="task">Synopsis: every tense for "' + WHO_LONG[Y0.p] + '"</p><p class="big" lang="la">' + esc(Y0.e[0]) + '</p><p class="subline">"' + esc(dShort(Y0.e)) + '" · a word from the dictionary</p>' +
+    '<table class="chart syn"><thead><tr><th scope="col">Tense</th><th scope="col">Active</th>' + (Y0.pas ? '<th scope="col">Passive</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div class="fb" aria-live="polite">' + fb + '</div><div class="row">' +
+    (Y0.res ? '<button type="button" class="btn" data-act="snew">New synopsis</button>' : '<button type="button" class="btn" data-act="scheck">Check synopsis</button><button type="button" class="btn quiet" data-act="shint">' + (Y0.hint ? 'Hide hint' : 'Show hint') + '</button>') +
+    '</div></div></section>' + (Y0.hint && !Y0.res ? '<div class="sheet hint">' + D_VHINT + '</div>' : '');
+}
+function synGrab(){ if (F && F.syn) document.querySelectorAll('[data-scell]').forEach(el => { F.syn.vals[el.dataset.scell] = el.value; }); }
+function synCheck(){
+  const Y0 = F.syn; synGrab(); if (!Object.values(Y0.vals).some(v => v && v.trim())) return;
+  Y0.res = {};
+  Y0.rows.forEach(r => [['a', r.a, 'act'], ['p', r.p, 'pas']].forEach(([s, ans, voice]) => { if (s === 'p' && !Y0.pas) return;
+    const k = r.tn + s, ok = !!(Y0.vals[k] || '').trim() && checkLa(Y0.vals[k], [ans]).ok; Y0.res[k] = ok;
+    const rec = { t:'f', spec:{ k:'dv', i: Y0.i, tn: r.tn, voice, mood:'ind', n: Y0.p, ch: maxCh() } };
+    if (ok) removeMiss(rec); else addMiss(rec); bump(1, ok, null, maxCh()); }));
+  save();
+}
+
+/* ---------- Charts: every ending, for reference (closed during a test) ---------- */
+function chartTable(head, cols, rows){
+  return '<div class="scroll"><table class="ctab"><thead><tr><th scope="col"></th>' + cols.map(c => '<th scope="col" lang="la">' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr><th scope="row">' + esc(r[0]) + '</th>' + r[1].map(x => '<td lang="la">' + esc(x || '') + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+function nounChart(keys){
+  const ns = keys.map(k => NB[k]).filter(Boolean);
+  return chartTable('', ns.map(n => n.forms.sg[0] + ', ' + n.forms.sg[1]), ['sg','pl'].flatMap(num => CASES.map((c, ci) => [cap(c) + ' ' + (num === 'sg' ? 'sg.' : 'pl.'), ns.map(n => n.forms[num][ci])])));
+}
+function adjChart(key){
+  const a = AB[key]; if (!a) return '';
+  return chartTable('', ['Masculine','Feminine','Neuter'], ['sg','pl'].flatMap(num => CASES.map((c, ci) => [cap(c) + ' ' + (num === 'sg' ? 'sg.' : 'pl.'), ['m','f','n'].map(g => a.forms[g][num][ci])])));
+}
+const CV = ['porto','moneo','rego','capio','audio'];
+function verbChart(tn, voice){
+  const vs = CV.map(k => VB[k]).filter(Boolean);
+  return chartTable('', vs.map(v => v.head), WHO_LONG.map((w, i) => [w, vs.map(v => voice === 'pas' ? (v.tfp && v.tfp[tn] ? pasForm(v, tn, i) : '') : (v.tf[tn] || [])[i])]));
+}
+VIEWS.charts = function(){
+  if (testActive()) return lockedMsg('Charts');
+  const sec = (title, body, open) => '<details class="sheet csec"' + (open ? ' open' : '') + '><summary>' + title + '</summary>' + body + '</details>';
+  const sum = VB.sum, tns = ['pres','impf','fut','perf','plup','futp'];
+  return '<div class="notes"><h2>Charts</h2><p>Every ending in one place. Charts are closed during a test.</p></div>' +
+    sec('Personal endings', chartTable('', ['Active','Passive'], WHO_LONG.map((w, i) => [w, [['-ō / -m','-s','-t','-mus','-tis','-nt'][i], ['-r','-ris','-tur','-mur','-minī','-ntur'][i]]])) +
+      '<p>Perfect active: <span lang="la">-ī, -istī, -it, -imus, -istis, -ērunt</span></p>', true) +
+    sec('Nouns: 1st and 2nd declension', nounChart(['puella','servus','ager','bellum'])) +
+    sec('Nouns: 3rd declension', nounChart(['rēx','corpus','cīvis','mare'])) +
+    sec('Nouns: 4th and 5th declension', nounChart(['manus','cornū','rēs'])) +
+    sec('Adjectives: 1st and 2nd declension', adjChart('bonus')) +
+    sec('Adjectives: 3rd declension', adjChart('omnis')) +
+    sec('Sum: to be', chartTable('', tns.map(t => cap(TNAME[t])), WHO_LONG.map((w, i) => [w, tns.map(t => (sum.tf[t] || [])[i])]))) +
+    tns.map(t => sec('Verbs: ' + TNAME[t] + ' active', verbChart(t, 'act'))).join('') +
+    tns.map(t => sec('Verbs: ' + TNAME[t] + ' passive', verbChart(t, 'pas'))).join('') +
+    sec('Commands (imperative)', chartTable('', CV.map(k => VB[k].head), [['To one person', CV.map(k => VB[k].imp[0])], ['To more than one', CV.map(k => VB[k].imp[1])]])) +
+    ['spres','simpf','sperf','splup'].map(t => sec('Verbs: ' + TNAME[t] + ' active', verbChart(t, 'act'))).join('');
+};
+
+/* ---------- Rules ---------- */
+VIEWS.rules = function(){
+  if (testActive()) return lockedMsg('Rules');
+  const max = maxCh();
+  return '<div class="notes rulesview"><h2>Rules of Latin</h2><p>Short rules for Latin grammar, in the order the book teaches them. Rules after your chapters are lighter. Tap Practice to try one.</p><ol class="rules">' +
+    RULES.map((r, n) => '<li class="rule' + (r[0] > max ? ' later' : '') + '"><div class="rh"><span class="rnum">Rule ' + (n + 1) + '</span><span class="jen">Chapter ' + r[0] + '</span></div><h3>' + r[1] + '</h3><p>' + r[2] + '</p><p class="rex">' + r[3] + '</p><button type="button" class="tool" data-rule="' + n + '">Practice</button></li>').join('') + '</ol></div>';
+};
+
+/* ---------- daily goal on the Progress page ---------- */
+function goalBox(){
+  const s = streakNow(), pct = Math.min(100, 100 * s.today / GOAL);
+  return '<div class="notes goalbox"><h2>Today</h2><p><b>' + s.today + '</b> of <b>' + GOAL + '</b> answers today' + (s.today >= GOAL ? '. <span class="met">Goal met!</span>' : '') + '</p>' +
+    '<div class="bar" role="img" aria-label="' + Math.round(pct) + ' percent of today\'s goal"><i style="width:' + pct + '%"></i></div>' +
+    '<p>' + (s.days ? '<span aria-hidden="true">🔥</span> <b>' + s.days + '</b> ' + (s.days === 1 ? 'day' : 'days') + ' in a row reaching your goal.' : 'Reach your goal today to start a streak.') + '</p>' +
+    '<div class="seg" role="group" aria-label="Daily goal"><span class="seglab">Daily goal:</span>' + [10,20,30,50].map(g => '<button type="button" data-goal="' + g + '" aria-pressed="' + (GOAL === g) + '">' + g + '</button>').join('') + '</div></div>';
+}
+{ const f = VIEWS.progress; VIEWS.progress = function(){ return goalBox() + f.call(this); }; }
+
+/* ---------- Hear it: read Latin aloud with the browser's voice ---------- */
+const CAN_SPEAK = typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
+let LA_VOICE = null;
+function pickVoice(){ try { const vs = speechSynthesis.getVoices(); LA_VOICE = vs.find(v => /^la/i.test(v.lang)) || vs.find(v => /^it/i.test(v.lang)) || null; } catch (e) {} }
+if (CAN_SPEAK){ pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} }
+function speakLa(text){
+  if (!CAN_SPEAK) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(text).replace(/[^\p{L}\s.,?!]/gu, ' '));
+    if (LA_VOICE){ u.voice = LA_VOICE; u.lang = LA_VOICE.lang; } else u.lang = 'it-IT';
+    u.rate = 0.85; speechSynthesis.speak(u); } catch (e) {}
+}
+function addSpeak(){
+  document.querySelectorAll('#modes [data-mode="charts"], #modes [data-mode="rules"]').forEach(b => { b.disabled = testActive(); b.title = testActive() ? 'Closed during a test' : ''; });
+  if (!CAN_SPEAK){ document.querySelectorAll('.say').forEach(b => b.remove()); return; }
+  document.querySelectorAll('#stage .big[lang="la"], #stage .dres .dh strong[lang="la"]').forEach(el => {
+    if (el.closest('button') || (el.nextElementSibling && el.nextElementSibling.classList.contains('say'))) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'say'; b.title = 'Hear it'; b.setAttribute('aria-label', 'Hear it'); b.textContent = '🔊'; b.dataset.say = el.textContent;
+    el.insertAdjacentElement('afterend', b);
+  });
+}
+/* clicks for the features above; returns true when handled */
+function featClick(t){
+  if (t.dataset.say !== undefined){ speakLa(t.dataset.say); return true; }
+  if (t.dataset.gm){ state.gm = t.dataset.gm; GQ = null; save(); render('[data-gm="' + t.dataset.gm + '"]'); return true; }
+  if (t.dataset.gconcept !== undefined || t.dataset.gdetail){ state.gconcept = t.dataset.gdetail || t.dataset.gconcept || null; state.mode = 'grammar'; GQ = null; GS = { tried:0, right:0 }; modeOpen = false; save(); window.scrollTo(0, 0); render(); return true; }
+  if (t.dataset.glatin){ const k = t.dataset.glatin, ch = conceptCh(k); state.gconcept = null; GQ = null;
+    if (LA_PRACTICE[k]){ state.gm = 'la'; state.mode = 'grammar'; }
+    else { state.chs = [Math.min(Math.max(ch, 1), 60)]; S = F = C = Q = R = KD = BP = null; Y = G = null; state.mode = ['withs','place','time','ofs','separation','tofor','poss','io','apposition'].includes(k) ? 'cases' : 'sentences'; state.km = 'case'; }
+    save(); window.scrollTo(0, 0); render(); return true; }
+  if (t.dataset.gw !== undefined){ gAnswer(t.dataset.gw); return true; }
+  if (t.dataset.gpick !== undefined){ gAnswer(t.dataset.gpick); return true; }
+  if (t.dataset.act === 'gnext'){ GQ = makeGq(); render('.gsent button, .opts button'); return true; }
+  if (t.dataset.km){ state.km = t.dataset.km; save(); render('[data-km="' + t.dataset.km + '"]'); return true; }
+  if (state.mode === 'cases' && state.km === 'parse'){
+    if (t.dataset.act === 'pnew'){ PZ = newParse(); render('[data-pw]'); return true; }
+    if (t.dataset.act === 'pagain'){ PZ = Object.assign(newParse(), { s: PZ.s, toks: PZ.toks }); render('[data-pw]'); return true; }
+    if (parseClick(t)){ render('.opts button:not([disabled]), [data-act="pagain"]'); return true; }
+  }
+  if (state.mode === 'forms' && F){
+    if (t.dataset.act === 'scheck'){ synCheck(); render('[data-act="snew"]'); return true; }
+    if (t.dataset.act === 'snew'){ F.syn = makeSyn(); render('[data-scell]'); return true; }
+    if (t.dataset.act === 'shint'){ synGrab(); F.syn.hint = !F.syn.hint; render(); return true; }
+  }
+  if (t.dataset.rule !== undefined){ const r = RULES[+t.dataset.rule];
+    if (r[4].startsWith('g:')){ state.gconcept = r[4].slice(2); state.gm = 'en'; state.mode = 'grammar'; GQ = null; GS = { tried:0, right:0 }; }
+    else { state.chs = [r[0]]; S = F = C = Q = R = KD = BP = null; Y = G = null; state.mode = r[4]; state.km = 'case'; }
+    modeOpen = false; save(); window.scrollTo(0, 0); render(); return true; }
+  if (t.dataset.goal){ GOAL = +t.dataset.goal; state.goal = GOAL; save(); render('[data-goal="' + GOAL + '"]'); return true; }
+  return false;
+}
+
 let modeOpen = false;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && modeOpen){ modeOpen = false; render(); const mb = $('#modeopen'); if (mb) mb.focus(); } });
-function render(focus){
+function render(focus){ const out = render0(focus); try { addSpeak(); } catch (e) {} return out; }
+function render0(focus){
   drawChapters();
   document.querySelectorAll('[data-ch]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ch === 'all' ? isAll() : !isAll() && state.chs.includes(+b.dataset.ch))));
   const chn = $('#chnote'); if (chn) chn.textContent = wordsOnly() ? 'Word list only so far.' : '';
@@ -9064,6 +9804,7 @@ document.addEventListener('click', e => {
     render('[data-mode="sentences"]'); window.scrollTo(0, 0); return;
   }
   if (t.dataset.mode){ modeOpen = false; if (t.dataset.mode === 'review') R = null; if (F) F.back = null; state.mode = t.dataset.mode; save(); return render(); }
+  if (featClick(t)) return;
   if (t.dataset.vall){ state.vall = t.dataset.vall === 'all'; if (state.vall){ loadDict(); DCARDS = []; } C = Q = Y = G = null; save(); return render('[data-vall="' + t.dataset.vall + '"]'); }
   if (t.dataset.dlock){ dictPractice(+t.dataset.dlock); return; }
   if (t.dataset.act === 'dunlock'){ if (F) F.lock = null; if (F){ F.ex = makeFormEx(); } return render(); }
