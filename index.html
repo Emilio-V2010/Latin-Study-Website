@@ -5555,11 +5555,32 @@ const recent = [], recentWords = [], recentShapes = [];
 /* the "shape" of a sentence: its first word and how it ends, so the same pattern does not come back to back */
 const shapeOf = la => { const w = words(la); return strip((w[0] || '')).toLowerCase() + '|' + strip((w[w.length - 1] || '')).toLowerCase().slice(-4); };
 let genCount = 0;
+const EN_LOWER = /^(The|A|An|We|They|You|He|She|It|Our|My|Your|His|Her|Their|Many|All|Some|This|That|These|Those)\b/;
+/* two sentences joined with et or sed, for long sentences */
+function joinSent(a, b){
+  const but = Math.random() < 0.4, lowEn = t => EN_LOWER.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t, cut = t => t.replace(/[.]$/, '');
+  return { gen:true, joined:true, la: cut(a.la) + (but ? ', sed ' : ' et ') + b.la.charAt(0).toLowerCase() + b.la.slice(1),
+    en: cut(a.en) + (but ? ', but ' : ', and ') + lowEn(b.en), enTo: a.enTo || b.enTo ? cut(a.enTo || a.en) + (but ? ', but ' : ', and ') + lowEn(b.enTo || b.en) : undefined,
+    re: '(?:' + a.re + ') ' + (but ? 'but' : 'and') + ' (?:' + b.re + ')', tags: (a.tags || []).concat(b.tags || []), id: a.id, ch: a.ch || b.ch };
+}
+const joinable = s => s && !s.advRe && /[a-zāēīōū]\.$/i.test(s.la) && !/[?!]/.test(s.la) && !s.alts && s.re && !/^[A-Z][a-zāēīōū]+\.$/.test(s.la);
 function genSentence(){
   if (state.slen === 'all') return genSentence0();
-  const r = SLEN[state.slen], dist = s => { const n = words(s.la).length; return n < r[0] ? r[0] - n : n > r[1] ? n - r[1] : 0; };
+  const r = SLEN[state.slen], len = s => words(s.la).length;
+  if (state.slen === 'long'){
+    /* aim for a different length each time: 9 to 14 words */
+    const target = 9 + Math.floor(Math.random() * 6), cands = [];
+    for (let i = 0; i < 12; i++) cands.push(genSentence0());
+    const pool = cands.slice();
+    if (maxCh() >= 2){ const js = cands.filter(joinable);
+      for (let i = 0; i + 1 < js.length; i += 2) if (js[i].la !== js[i + 1].la) pool.push(joinSent(js[i], js[i + 1])); }
+    const ok = pool.filter(s => len(s) >= 9);
+    if (ok.length) return ok.sort((x, y) => Math.abs(len(x) - target) - Math.abs(len(y) - target) || Math.random() - 0.5)[0];
+    return pool.sort((x, y) => len(y) - len(x))[0];
+  }
+  const dist = s => { const n = len(s); return n < r[0] ? r[0] - n : n > r[1] ? n - r[1] : 0; };
   let best = null;
-  for (let i = 0; i < (state.slen === 'long' ? 14 : 8); i++){ const s = genSentence0(); if (!best || dist(s) < dist(best)) best = s; if (!dist(best)) break; }
+  for (let i = 0; i < 8; i++){ const s = genSentence0(); if (!best || dist(s) < dist(best)) best = s; if (!dist(best)) break; }
   return best;
 }
 function genSentence0(){
