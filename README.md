@@ -10,11 +10,12 @@ Every practice page starts with a short lesson. Each lesson opens with **In Engl
 - **Sentences:** translate Latin to English or English to Latin, with a step-by-step explanation of each sentence and new sentences generated on demand. A **Length** switch picks Short (3 or 4 words), Medium (5 to 7), or Long (9 or more) sentences.
 - **Vocabulary:** flashcards, Learn, Type it, and Gender practice. By default it uses **all words** in the dictionary, most common first. The **Jenney's words** button switches to the chapter word lists. Below the practice there's a search box for any Latin or English word.
 - **Dictionary:** search about 38,000 Latin words by any form (*puellae*, *portābant*) or by English meaning. Words from Jenney's lists show their chapter, and **Practice its endings** drills that one word.
-- **Forms:** make noun, adjective, and verb forms. Checkboxes let a student practice only what they've learned so far: nouns, adjectives, or verbs; each declension and conjugation; each tense; active or passive voice; and indicative, imperative, or subjunctive mood. **Synopsis** asks for one verb in every tense for one person. While practicing, it shows accuracy, how many are right, and how many in a row. Ending practice (One form, Full chart, and Name it), Noun or verb?, and ending mistakes in Review and Test always use words that aren't in Jenney's lists. That way students have to read the ending instead of recognizing a word they already know.
+- **Forms:** make noun, adjective, and verb forms. Checkboxes let a student practice only what they've learned so far: nouns, adjectives, or verbs; each declension and conjugation; each tense; active or passive voice; and indicative, imperative, or subjunctive mood. **Synopsis** asks for one verb in every tense for one person. **Build the word** has you tap the ending that finishes a stem. The practice options also cover declension types (2nd M/N, 3rd M/F, N, i-stem, 4th M/N), cases including the vocative, deponent verbs, a timer, required long marks, and Limitless mode. While practicing, it shows accuracy, how many are right, and how many in a row. Ending practice (One form, Full chart, and Name it), Noun or verb?, and ending mistakes in Review and Test always use words that aren't in Jenney's lists. That way students have to read the ending instead of recognizing a word they already know.
 - **Cases:** name the case of a word and how it is used, or **Parse it**: tap any word in a sentence and say what part of speech, case and number, or tense and person it is.
 - **Test:** a practice quiz with no hints.
 - **Review:** every wrong answer comes back until it is answered right.
-- **Progress:** a daily goal (10, 20, 30 or 50 answers) with a streak of days in a row, plus how many questions a student has answered in each chapter and what percent they got right.
+- **Progress:** a daily goal (10, 20, 30 or 50 answers) with a streak of days in a row, plus how many questions a student has answered in each chapter and what percent they got right, and attempts and accuracy for each declension and conjugation.
+- **Worksheets:** six review sheets in the style of the class packets (prepositions and time, pronouns, passive and agent, infinitives, ablative of cause, imperfect and future), each with a rule box and parts. They can be printed.
 - **Rules:** short rules of Latin grammar, each with an example and a Practice button.
 - **Charts:** every ending chart (nouns, adjectives, verbs, sum) for reference. Charts and Rules are closed while a student is taking a test.
 
@@ -45,6 +46,7 @@ All of the site's content lives inside `index.html`. To change something:
    | In English first explanations and practice | `const CONCEPTS` and `const EBANK` |
    | Which concepts go with each chapter | `const CH_CONCEPTS` |
    | The Rules page | `const RULES` |
+   | Worksheets | `const SHEETS` |
 
 3. Make the change, keeping the same quote marks and commas around it.
 4. Click **Commit changes** and write a short note saying what you changed.
@@ -57,6 +59,7 @@ All of the site's content lives inside `index.html`. To change something:
 ```
 Latin-Study-Website/
 ├── index.html           the whole website: layout, styles, word lists, sentences, and code
+├── CLAUDE.md            rules and current status for building with Claude Code
 ├── dictionary.js        the word data for the Dictionary page, Vocabulary, and new-word practice
 ├── vocabulary.js        a separate word list (not used by the site yet)
 ├── PROJECT-OUTLINE.md   our original project plan
