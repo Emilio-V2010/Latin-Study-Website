@@ -361,6 +361,16 @@ footer p{margin:0; max-width:38rem}
 .ffnote{color:var(--muted);font-size:.95rem;margin:.6rem 0 0}
 .ffwarn{color:var(--bad);margin:.4rem 0 0}
 .accline{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+.dq{width:100%;font:inherit;font-size:1.1rem;padding:.6rem .8rem;min-height:48px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);margin:.5rem 0 1rem}
+.dres{list-style:none;padding:0;margin:0;display:grid;gap:.6rem}
+.dres li{border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:.7rem 1rem}
+.dres .dh{display:flex;flex-wrap:wrap;gap:.2rem .7rem;align-items:baseline}
+.dres .dh strong{font-size:1.15rem}
+.dres .dpos{color:var(--muted)}
+.dres .jen{background:var(--purple-soft);color:var(--ink);border-radius:999px;padding:0 .6rem;font-size:.9rem}
+.dres .dm{margin:.3rem 0 .5rem;max-width:none}
+.dnote{color:var(--muted)}
+.lockline{margin:.5rem 0 0}
 </style>
 </head>
 <body>
@@ -383,6 +393,7 @@ footer p{margin:0; max-width:38rem}
     <nav id="modes" class="tabs modes" aria-label="Study mode" hidden>
       <button type="button" data-mode="sentences">Sentences</button>
       <button type="button" data-mode="vocab">Vocabulary</button>
+      <button type="button" data-mode="dict">Dictionary</button>
       <button type="button" data-mode="forms">Forms</button>
       <button type="button" data-mode="cases">Cases</button>
       <button type="button" data-mode="test">Test</button>
@@ -395,7 +406,7 @@ footer p{margin:0; max-width:38rem}
   <main id="stage"></main>
 
   <footer>
-    <p>The word lists follow your teacher's chapter-by-chapter vocabulary list. The practice sentences are original and use only words from the chapters covered so far.</p>
+    <p>The word lists follow your teacher's chapter-by-chapter vocabulary list. The practice sentences are original and use only words from the chapters covered so far. The Dictionary and the practice with new words use WORDS, the free Latin dictionary by William Whitaker.</p>
   </footer>
 </div>
 <script src="vocabulary.js"></script>
@@ -423,8 +434,9 @@ const state = {
   chs: Array.isArray(saved.chs) && saved.chs.length === 1 && Number.isInteger(saved.chs[0]) && saved.chs[0] > LAST && saved.chs[0] <= 60 && saved.chs[0] !== 19 ? [saved.chs[0]]
     : Array.isArray(saved.chs) && saved.chs.some(c => CHAPTERS.includes(c)) ? CHAPTERS.filter(c => saved.chs.includes(c))
     : saved.ch === 'both' || saved.ch === 'all' ? CHAPTERS.slice() : CHAPTERS.includes(+saved.ch) ? [+saved.ch] : [1],
-  mode: ['sentences','vocab','forms','cases','test','review','progress'].includes(saved.mode) ? saved.mode : 'sentences',
+  mode: ['sentences','vocab','dict','forms','cases','test','review','progress'].includes(saved.mode) ? saved.mode : 'sentences',
   prog: saved.prog && typeof saved.prog === 'object' ? saved.prog : {},
+  vall: !!saved.vall,
   dir: saved.dir === 'en-la' ? 'en-la' : 'la-en',
   cardDir: saved.cardDir === 'en' ? 'en' : 'la',
   vm: ['learn','type','gender'].includes(saved.vm) ? saved.vm : 'cards',
@@ -441,7 +453,7 @@ const state = {
   streak: saved.streak && typeof saved.streak === 'object' ? saved.streak : { last:'', days:0, today:0 }
 };
 function save(){
-  try { localStorage.setItem(KEY, JSON.stringify({ fv: state.fv, chs: state.chs, mode: state.mode, dir: state.dir, cardDir: state.cardDir, vm: state.vm, starred: [...state.starred], done: [...state.done], missed: state.missed, fm: state.fm, tCount: state.tCount, vstar: state.vstar, tMode: state.tMode, streak: state.streak, prog: state.prog, ff: state.ff })); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify({ fv: state.fv, chs: state.chs, mode: state.mode, dir: state.dir, cardDir: state.cardDir, vm: state.vm, starred: [...state.starred], done: [...state.done], missed: state.missed, fm: state.fm, tCount: state.tCount, vstar: state.vstar, tMode: state.tMode, streak: state.streak, prog: state.prog, ff: state.ff, vall: state.vall })); } catch (e) {}
 }
 /* chapters: any mix can be picked, like 2 and 4 */
 const isAll = () => state.chs.length === CHAPTERS.length;
@@ -5681,6 +5693,9 @@ const SUBJ_TO_TN = { spres:'pres', simpf:'impf', sperf:'perf', splup:'plup' };
 function formInfo(spec){
   const k = spec && spec.k;
   if (k === 'n'){ const n = NB[spec.nom]; return { kind:'n', decl: n ? n.d : 0 }; }
+  if (k === 'dn') return { kind:'n', decl: DICT[spec.i][2] };
+  if (k === 'da') return { kind:'a' };
+  if (k === 'dv') return { kind:'v', conj: dConj(DICT[spec.i]), tn: spec.mood === 'sub' ? SUBJ_TO_TN[spec.tn] : spec.tn, voice: spec.voice, mood: spec.mood };
   if (k === 'a') return { kind:'a' };
   const vk = spec && VB[spec.key], conj = !vk || vk.irregular || vk.irr52 ? 'irr' : vk.io ? '3io' : String(vk.cj || 1);
   if (k === 'vla' || k === 'ven') return { kind:'v', conj, tn: spec.tn || 'pres', voice: spec.voice === 'pass' ? 'pas' : 'act', mood:'ind' };
@@ -5707,7 +5722,12 @@ function syncFv(){ const a = state.ff.voice.includes('act'), p = state.ff.voice.
 function makeFormEx(spec){
   if (spec || state.mode !== 'forms') return makeFormEx0(spec);
   let ex = null;
-  for (let i = 0; i < 60; i++){ ex = makeFormEx0(); if (formOk(ex.miss.spec)){ if (F) F.noMatch = false; return ex; } }
+  if (DICT && F && F.lock !== null && F.lock !== undefined){ const ds = dictSpec(null, F.lock); if (ds){ F.noMatch = false; return makeFormEx0(ds); } }
+  if (!DICT) loadDict();
+  for (let i = 0; i < 60; i++){ ex = makeFormEx0();
+    /* endings are practiced on words the student has never seen: swap Jenney's word for a new one from the dictionary */
+    if (DICT && BASIC_K[ex.miss.spec.k]){ const ds = dictSpec(BASIC_K[ex.miss.spec.k]); if (ds) ex = makeFormEx0(ds); }
+    if (formOk(ex.miss.spec)){ if (F) F.noMatch = false; return ex; } }
   /* nothing from these chapters' own words fits: use words from earlier chapters too */
   FF_WIDE = true;
   try { for (let i = 0; i < 120; i++){ const e2 = makeFormEx0(); if (formOk(e2.miss.spec)){ if (F) F.noMatch = false; return e2; } } } finally { FF_WIDE = false; }
@@ -5739,6 +5759,7 @@ document.addEventListener('change', e => {
   render(); const el = document.querySelector('[data-ff="' + g + '"][value="' + t.value + '"]'); if (el) el.focus();
 });
 function makeFormEx0(spec){
+  if (spec && /^d[nav]$/.test(spec.k)){ const ex = dictFormEx(spec); ex.miss = { t:'f', spec }; return ex; }
   if (!spec && state.fv === 'both' && maxCh() >= 52 && Math.random() < (state.chs.includes(52) || state.chs.includes(53) || state.chs.includes(54) ? 0.55 : 0.06)){ const v = pick(IRR52.filter(x => x.ch <= maxCh() && (!(state.chs.includes(53) || state.chs.includes(54)) || state.chs.includes(52) || state.chs.includes(x.ch)))); spec = { k:'irr52', key:v.key, tn:pick(['pres','pres','impf','fut','perf','spres','simpf']), i:Math.floor(Math.random() * 6) }; }
   if (!spec && state.fv === 'both' && maxCh() >= 51 && Math.random() < (state.chs.includes(51) ? 0.45 : 0.05)){ const ks = TRANS.filter(k => VB[k].ch <= maxCh() && VB[k].ptc && TAKES[k].some(o => o[0] !== '@' && NB[o.split('/')[0]].ch <= maxCh() && !NB[o.split('/')[0]].proper)); if (ks.length){ const k = pick(ks), o = pick(TAKES[k].filter(o => o[0] !== '@' && NB[o.split('/')[0]].ch <= maxCh() && !NB[o.split('/')[0]].proper)).split('/'); spec = { k:'aax', key:k, nom:o[0], num:o[1] }; } }
   if (!spec && state.fv === 'both' && maxCh() >= 50 && Math.random() < ([50, 51, 55].some(c => state.chs.includes(c)) ? 0.55 : 0.06)){ const own = DEPS.filter(x => state.chs.includes(x.ch)), v = pick(own.length ? own : DEPS.filter(x => x.ch <= maxCh())); spec = { k:'dep', key:v.key, tn:pick(['pres','pres','impf','fut','perf']), i:Math.floor(Math.random() * 6) }; }
@@ -5814,6 +5835,7 @@ const endsHTML = it => it.d === 5
   : it.neut ? 'Singular: <span lang="la">-um, -ī, -ō, -um, -ō</span><br>Plural: <span lang="la">-a, -ōrum, -īs, -a, -īs</span><br>Neuter nouns: the nominative and accusative are always the same, and both end in <span lang="la">-a</span> in the plural.'
   : 'Singular: <span lang="la">-us</span> (or <span lang="la">-er, -ir</span>), <span lang="la">-ī, -ō, -um, -ō</span><br>Plural: <span lang="la">-ī, -ōrum, -īs, -ōs, -īs</span>';
 function formEx(spec){
+  if (/^d[nav]$/.test(spec.k)) return dictFormEx(spec);
   if (spec.k === 'impla' || spec.k === 'impen'){
     const v = VB[spec.key], form = v.imp[spec.pl ? 1 : 0], cmd = cap(EV[v.key].b[0]) + '!';
     const hint = '<h3>Commands</h3><p>To one person: the present stem, ' + (v.irregular ? 'but ' + esc(v.lemma) + ' is irregular: <span lang="la">' + esc(v.imp[0]) + '</span>' : '<span lang="la">' + esc(v.imp[0]) + '</span>') + '. To more than one: add <span lang="la">-te</span>, <span lang="la">' + esc(v.imp[1]) + '</span>.</p>';
@@ -6252,18 +6274,18 @@ const REF = [
 ];
 
 /* flashcards */
-function startCards(){ C = { order: VOCAB.filter(inCh).map(c => c.id), i:0, flipped:false, starOnly:false }; }
+function startCards(){ C = { order: vsrc().map(c => c.id), i:0, flipped:false, starOnly:false }; }
 const cardDeck = () => C.starOnly ? C.order.filter(id => state.starred.has(id)) : C.order;
-const vocabById = id => VOCAB.find(c => c.id === id);
+const vocabById = id => VOCAB.find(c => c.id === id) || DCARDS.find(c => c.id === id) || (String(id).startsWith('d:') && DICT ? dCard(+String(id).slice(2)) : undefined);
 
 /* learn (multiple choice) */
 function dealLearn(){
   Q.picked = null;
   if (!Q.queue.length) return;
   const cur = Q.queue[0];
-  Q.opts = shuffle([cur].concat(shuffle(VOCAB.filter(inCh).filter(c => c.id !== cur.id)).slice(0, 3)));
+  Q.opts = shuffle([cur].concat(shuffle(vsrc().filter(c => c.id !== cur.id)).slice(0, 3)));
 }
-function startLearn(){ const pool = VOCAB.filter(inCh).filter(c => !state.vstar || state.starred.has(c.id)); Q = { queue: shuffle(pool), learned:0, total: pool.length, picked:null, opts:[] }; dealLearn(); }
+function startLearn(){ const pool = vsrc().filter(c => !state.vstar || state.starred.has(c.id)); Q = { queue: shuffle(pool), learned:0, total: pool.length, picked:null, opts:[] }; dealLearn(); }
 
 /* ---------- mistake diagnosis: an ending, a declension, a person, or a word's meaning ---------- */
 const SLOT = (num, ci) => CASES[ci] + ' ' + (num === 'sg' ? 'singular' : 'plural');
@@ -7257,7 +7279,7 @@ function makeGenderEx(c){
       (ex.ok ? '' : ' Most nouns in -a are feminine, most in -us or -er are masculine, and most in -um are neuter, but watch for exceptions like agricola and nauta.'),
     listL:'<span lang="la">' + esc(c.la) + '</span>', listR: correct.map(g => GNAME[g]).join(' or ') };
 }
-function vpool(){ return VOCAB.filter(inCh).filter(c => !state.vstar || state.starred.has(c.id)); }
+function vpool(){ return vsrc().filter(c => !state.vstar || state.starred.has(c.id)); }
 function startGender(){ const pool = vpool().filter(hasGender); G = { queue: shuffle(pool), done:0, total: pool.length, ex:null }; G.ex = G.queue.length ? makeGenderEx(G.queue[0]) : null; }
 
 /* noun or verb: a marked word in a sentence */
@@ -7300,6 +7322,10 @@ function nvPick(list){ const w = list.map(nvTricky); let r = Math.random() * w.r
 const nvRecent = [], nvLemma = x => x.h.head || x.w;
 /* mostly fresh generated sentences, sometimes the chapter's own; a sentence is used only if it has a word not asked about lately */
 function newNv(){
+  if (DICT){ const d = makeDictNv(); if (d) return d; } else loadDict();
+  return newNv0();
+}
+function newNv0(){
   const ok = s => words(s.la).some((w, i) => { const x = nvInfo(s, i); return x && !nvRecent.includes(nvLemma(x)); });
   for (let t = 0; t < 25; t++){
     const s = Math.random() < 0.7 ? genSentence() : pick(SENTS.filter(inCh).length ? SENTS.filter(inCh) : [genSentence()]);
@@ -7377,6 +7403,8 @@ const missKey = r => r.t === 's' ? 's:' + r.dir + ':' + r.id
   : 'v:' + r.id;
 const missFind = k => state.missed.find(r => missKey(r) === k);
 function missCh(r){
+  if (r.t === 'f' && /^d[nav]$/.test(r.spec.k)) return DICT && DICT[r.spec.i] ? (r.spec.ch || 1) : 0;
+  if (r.t === 'v' && String(r.id).startsWith('d:')) return DICT ? (state.chs[0] || 1) : 0;
   if (r.t === 's'){ const x = SENTS.find(z => z.id === r.id); return x ? x.ch : 0; }
   if (r.t === 'g') return r.ch;
   if (r.t === 'e') return r.ch || (r.d === 5 ? 31 : String(r.d)[0] === '4' ? 29 : r.d === 1 ? 1 : r.d === '2n' ? 5 : String(r.d)[0] === '3' ? (/i/.test(String(r.d)) ? 16 : /n/.test(String(r.d)) ? 15 : 14) : 4);
@@ -7557,7 +7585,8 @@ const VIEWS = {
       return '<div class="above">' + fmSeg + '<p class="count">' + cnt + '</p></div>' + chartHTML(F.chart);
     }
     const acc = F.tried ? '<p class="count accline"><span>Accuracy <b>' + Math.round(100 * F.right / F.tried) + '%</b></span><span>' + F.right + ' of ' + F.tried + ' right</span><span>' + (F.row || 0) + ' in a row' + (F.best > 1 ? ' (best ' + F.best + ')' : '') + '</span></p>' : '<p class="count">Build the form the tablet asks for.</p>';
-    return '<div class="above">' + fmSeg + acc + (F.noMatch ? '<p class="ffwarn">No question in these chapters matches every box you checked, so this one is outside them. Check more boxes or pick other chapters.</p>' : '') + '</div>' + exHTML(F.ex);
+    const lockLine = F.lock !== null && F.lock !== undefined && DICT ? '<p class="lockline">Practicing the endings of <strong lang="la">' + esc(DICT[F.lock][0]) + '</strong>. <button type="button" class="linkish" data-act="dunlock">Back to all words</button></p>' : '';
+    return '<div class="above">' + fmSeg + lockLine + acc + (F.noMatch ? '<p class="ffwarn">No question in these chapters matches every box you checked, so this one is outside them. Check more boxes or pick other chapters.</p>' : '') + '</div>' + exHTML(F.ex);
   },
   test(){
     const where = isAll() ? ALLCH : listCh(state.chs);
@@ -7608,7 +7637,8 @@ const VIEWS = {
   },
   vocab(){
     if (!C) startCards();
-    const pool = VOCAB.filter(inCh), laFirst = state.cardDir === 'la';
+    if (state.vall && !DICT){ loadDict(); return '<div class="above">' + wordsSeg() + '</div><div class="sheet"><p>' + (DICT_FAILED ? 'The dictionary file could not be loaded. Keep dictionary.js next to this page.' : 'Loading the 39,000-word dictionary…') + '</p></div>'; }
+    const pool = vsrc(), laFirst = state.cardDir === 'la';
     const laHTML = c => esc(c.la) + (c.tag ? ' <small>' + c.tag + '</small>' : '');
     const side = (c, latin) => '<span class="big' + ((latin ? c.la : c.en).length > 26 ? ' long' : '') + '"' + (latin ? ' lang="la"' : '') + '>' + (latin ? laHTML(c) : esc(c.en)) + '</span>';
     const starBtn = (c, where) => { const on = state.starred.has(c.id);
@@ -7616,7 +7646,7 @@ const VIEWS = {
     const vmSeg = '<div class="seg" role="group" aria-label="Study mode">' +
       [['cards','Flashcards'],['learn','Learn'],['type','Type it'],['gender','Gender']].map(o => '<button type="button" data-vm="' + o[0] + '" aria-pressed="' + (state.vm === o[0]) + '">' + o[1] + '</button>').join('') + '</div>';
     const starTool = '<button type="button" class="tool" data-act="vstar" aria-pressed="' + state.vstar + '">Starred only</button>';
-    const top = '<div class="above">' + vmSeg + (state.vm === 'learn' ? starTool : '') +
+    const top = '<div class="above">' + wordsSeg() + vmSeg + (state.vm === 'learn' ? starTool : '') +
       seg('Card side', [['la','Latin first'],['en','English first']], state.cardDir) + '</div>';
     if (state.vm !== 'cards' && state.vstar && !vpool().filter(c => state.vm !== 'gender' || hasGender(c)).length){
       return '<div class="above">' + vmSeg + starTool + '</div><div class="sheet"><p>No starred ' + (state.vm === 'gender' ? 'nouns' : 'words') + ' in ' + chName() + ' yet. Tap the ☆ next to a word in the list below to star it, or turn off Starred only.</p></div>' +
@@ -8453,6 +8483,211 @@ VIEWS.progress = function(){
         '<div class="bar" role="img" aria-label="' + pct + ' percent right"><i style="width:' + pct + '%"></i></div>' +
         '<div class="pf"><span>' + p[1] + ' of ' + p[0] + ' right</span><button type="button" class="tool" data-go="' + c + '">Practice</button></div></li>'; }).join('') + '</ol></div>';
 };
+/* ---------- the big dictionary: about 36,000 words from WORDS by William Whitaker ---------- */
+let DICT = null, DICT_LOADING = false, DICT_FAILED = false, DCARDS = [], DPOOL = null, JENMAP = null, D_Q = '';
+function loadDict(){
+  if (DICT || DICT_LOADING) return;
+  if (window.LATIN_DICT){ DICT = window.LATIN_DICT; dictReady(); return; }
+  DICT_LOADING = true;
+  const sc = document.createElement('script'); sc.src = 'dictionary.js';
+  sc.onload = () => { DICT_LOADING = false; if (window.LATIN_DICT){ DICT = window.LATIN_DICT; dictReady(); } else DICT_FAILED = true; render(); };
+  sc.onerror = () => { DICT_LOADING = false; DICT_FAILED = true; render(); };
+  document.head.appendChild(sc);
+}
+const dBare = s => strip(String(s)).replace(/[^a-z]/g, '');
+const dHead = e => dBare(e[0].split(/[ ,]/)[0]);
+function dConj(e){ if (e[1] !== 'V') return ''; const c = e[2], v = e[3]; if (c === 1 && v === 1) return '1'; if (c === 2 && v === 1) return '2'; if (c === 3 && v === 4) return '4'; if (c === 3 && v === 1) return e[7] && e[8] && e[7] === e[8] + 'i' ? '3io' : '3'; return 'irr'; }
+function dictReady(){
+  setTimeout(() => { if (F && F.ex && !F.ex.checked && !F.ex.choice && state.mode === 'forms' && state.fm === 'one'){ F.ex = makeFormEx(); render('#ans'); } }, 0);
+  JENMAP = new Map();
+  VOCAB.forEach(c => { const h = dBare(String(c.la).split(/[ ,]/)[0]); if (h && !JENMAP.has(h)) JENMAP.set(h, c); });
+  const common = e => 'ABC'.includes(e[5]) && !/^[A-Z]/.test(e[0]) && !JENMAP.has(dHead(e));
+  DPOOL = { n:[], a:[], v:[] };
+  DICT.forEach((e, i) => {
+    if (!common(e)) return;
+    if (e[1] === 'N' && e[7] && e[8] && ((e[2] === 1 && e[3] === 1) || (e[2] === 2 && e[3] <= 5) || (e[2] === 3 && e[3] <= 4) || (e[2] === 4 && e[3] <= 2) || (e[2] === 5 && e[3] === 1))) DPOOL.n.push(i);
+    else if (e[1] === 'ADJ' && e[7] && e[8] && ((e[2] === 1 && e[3] <= 2) || (e[2] === 3 && e[3] <= 3))) DPOOL.a.push(i);
+    else if (e[1] === 'V' && ['X','TRANS','INTRANS'].includes(e[4]) && dConj(e) !== 'irr' && e[7] && e[8] && !/(duc|dic|fac)$/.test(e[8])) DPOOL.v.push(i);
+  });
+}
+const dShort = e => e[6].replace(/\[[^\]]*\]/g, '').split(/[;,]/)[0].replace(/\(.*?\)/g, '').trim() || e[6];
+/* noun forms */
+function dNoun(e){
+  const d = e[2], v = e[3], g = e[4], s1 = e[7], s2 = e[8];
+  if (d === 1) return { sg:[s1 + 'a', s2 + 'ae', s2 + 'ae', s2 + 'am', s2 + 'a'], pl:['ae','arum','is','as','is'].map(x => s2 + x), g };
+  if (d === 2){ const neut = v === 2 || ((v === 4 || v === 5) && g === 'N'), nom = v === 1 ? s1 + 'us' : v === 2 ? s1 + 'um' : v === 3 ? s1 : s1 + (g === 'N' ? 'um' : 'us');
+    return { sg:[nom, s2 + 'i', s2 + 'o', neut ? nom : s2 + 'um', s2 + 'o'], pl:(neut ? ['a','orum','is','a','is'] : ['i','orum','is','os','is']).map(x => s2 + x), g }; }
+  if (d === 3){ const neut = v === 2 || v === 4, ist = v === 3 || v === 4;
+    return { sg:[s1, s2 + 'is', s2 + 'i', neut ? s1 : s2 + 'em', s2 + (v === 4 ? 'i' : 'e')], pl:(neut ? [ist ? 'ia' : 'a', ist ? 'ium' : 'um', 'ibus', ist ? 'ia' : 'a', 'ibus'] : ['es', ist ? 'ium' : 'um', 'ibus', 'es', 'ibus']).map(x => s2 + x), g }; }
+  if (d === 4){ const neut = v === 2; return { sg: neut ? [s1 + 'u', s2 + 'us', s2 + 'u', s2 + 'u', s2 + 'u'] : [s1 + 'us', s2 + 'us', s2 + 'ui', s2 + 'um', s2 + 'u'], pl:(neut ? ['ua','uum','ibus','ua','ibus'] : ['us','uum','ibus','us','ibus']).map(x => s2 + x), g }; }
+  return { sg:[s1 + 'es', s2 + 'ei', s2 + 'ei', s2 + 'em', s2 + 'e'], pl:['es','erum','ebus','es','ebus'].map(x => s2 + x), g };
+}
+/* adjective forms: { m:{sg,pl}, f:{sg,pl}, n:{sg,pl} } */
+function dAdj(e){
+  const d = e[2], v = e[3], s1 = e[7], s2 = e[8], E = (st, a) => a.map(x => st + x);
+  if (d === 1){ const mNom = v === 2 ? s1 : s1 + 'us';
+    return { m:{ sg:[mNom].concat(E(s2, ['i','o','um','o'])), pl:E(s2, ['i','orum','is','os','is']) }, f:{ sg:E(s2, ['a','ae','ae','am','a']), pl:E(s2, ['ae','arum','is','as','is']) }, n:{ sg:E(s2, ['um','i','o','um','o']), pl:E(s2, ['a','orum','is','a','is']) } }; }
+  const nomM = v === 1 ? s1 : v === 2 ? s1 + 'is' : s1, nomF = v === 1 ? s1 : v === 3 ? s2 + 'is' : s1 + 'is', nomN = v === 1 ? s1 : s2 + 'e';
+  const mf = n0 => ({ sg:[n0, s2 + 'is', s2 + 'i', s2 + 'em', s2 + 'i'], pl:E(s2, ['es','ium','ibus','es','ibus']) });
+  return { m:mf(nomM), f:mf(nomF), n:{ sg:[nomN, s2 + 'is', s2 + 'i', nomN, s2 + 'i'], pl:E(s2, ['ia','ium','ibus','ia','ibus']) } };
+}
+/* verb forms, active and passive, from the principal parts */
+const D_P1 = { '1':'o', '2':'eo', '3':'o', '3io':'o', '4':'o' };
+const D_PR = { '1':['as','at','amus','atis','ant'], '2':['es','et','emus','etis','ent'], '3':['is','it','imus','itis','unt'], '3io':['is','it','imus','itis','iunt'], '4':['is','it','imus','itis','iunt'] };
+const D_PRP = { '1':['aris','atur','amur','amini','antur'], '2':['eris','etur','emur','emini','entur'], '3':['eris','itur','imur','imini','untur'], '3io':['eris','itur','imur','imini','iuntur'], '4':['iris','itur','imur','imini','iuntur'] };
+const D_V = { '1':'a', '2':'e', '3':'e', '3io':'ie', '4':'ie' }, D_INF = { '1':'are', '2':'ere', '3':'ere', '3io':'ere', '4':'ire' };
+const D_SUM = { perf:['sum','es','est','sumus','estis','sunt'], plup:['eram','eras','erat','eramus','eratis','erant'], futp:['ero','eris','erit','erimus','eritis','erunt'] };
+function dVerb(e, tn, voice, mood, i){
+  const c = dConj(e), s1 = e[7], s2 = e[8], s3 = e[9] && e[9] !== 'zzz' ? e[9] : null, s4 = e[10] && e[10] !== 'zzz' ? e[10] : null;
+  const act = ['m','s','t','mus','tis','nt'], pas = ['r','ris','tur','mur','mini','ntur'];
+  if (mood === 'imp') return i === 1 ? s2 + ({ '1':'a', '2':'e', '3':'e', '3io':'e', '4':'i' })[c] : s2 + ({ '1':'ate', '2':'ete', '3':'ite', '3io':'ite', '4':'ite' })[c];
+  if (mood === 'sub'){
+    if (tn === 'spres') return s2 + ({ '1':'e', '2':'ea', '3':'a', '3io':'ia', '4':'ia' })[c] + act[i];
+    if (tn === 'simpf') return s2 + D_INF[c] + act[i];
+    if (!s3) return null;
+    if (tn === 'sperf') return s3 + ['erim','eris','erit','erimus','eritis','erint'][i];
+    return s3 + ['issem','isses','isset','issemus','issetis','issent'][i];
+  }
+  if (voice === 'act'){
+    if (tn === 'pres') return i === 0 ? s1 + D_P1[c] : s2 + D_PR[c][i - 1];
+    if (tn === 'impf') return s2 + D_V[c] + 'ba' + act[i];
+    if (tn === 'fut') return c === '1' || c === '2' ? s2 + (c === '1' ? 'ab' : 'eb') + ['o','is','it','imus','itis','unt'][i] : s2 + (c === '3' ? '' : 'i') + ['am','es','et','emus','etis','ent'][i];
+    if (!s3) return null;
+    if (tn === 'perf') return s3 + ['i','isti','it','imus','istis','erunt'][i];
+    if (tn === 'plup') return s3 + ['eram','eras','erat','eramus','eratis','erant'][i];
+    return s3 + ['ero','eris','erit','erimus','eritis','erint'][i];
+  }
+  if (e[4] === 'INTRANS') return null;
+  if (tn === 'pres') return i === 0 ? s1 + D_P1[c].replace(/o$/, '') + 'or' : s2 + D_PRP[c][i - 1];
+  if (tn === 'impf') return s2 + D_V[c] + 'ba' + pas[i];
+  if (tn === 'fut') return c === '1' || c === '2' ? s2 + (c === '1' ? 'ab' : 'eb') + ['or','eris','itur','imur','imini','untur'][i] : s2 + (c === '3' ? '' : 'i') + ['ar','eris','etur','emur','emini','entur'][i];
+  if (!s4) return null;
+  return s4 + (i < 3 ? 'us' : 'i') + ' ' + D_SUM[tn][i];
+}
+/* what the picked chapters have taught */
+const D_CH = (() => { const m = {}; const put = (k, ch) => { if (!(m[k] <= ch)) m[k] = ch; };
+  NOUNS.forEach(n => put('d' + n.d, n.ch));
+  VERBS.forEach(v => { if (v.irregular) return; put('c' + (v.io ? '3io' : String(v.cj || 1)), v.ch); });
+  ADJS.forEach(a => put(a.d3 ? 'a3' : 'a1', a.ch)); return m; })();
+const dTaught = k => (D_CH[k] || 99) <= maxCh();
+function dictSpec(kind, only){
+  if (!DPOOL) return null;
+  const f = state.ff, max = maxCh(), tns = tensesUpTo(VB.porto, max);
+  const kinds = only !== undefined && only !== null ? [({ N:'n', ADJ:'a', V:'v' })[DICT[only][1]]] : kind ? [kind] : ['n','a','v'].filter(k => f.kind.includes(k));
+  for (let t = 0; t < 40; t++){
+    const k = pick(kinds); if (!k) return null;
+    const i = only !== undefined && only !== null ? only : pick(DPOOL[k]); const e = DICT[i]; if (!e) return null;
+    if (k === 'n'){ if (only == null && (!f.decl.includes(e[2]) || !dTaught('d' + e[2]))) continue;
+      const num = pick(['sg','pl']), ci = num === 'sg' ? 1 + Math.floor(Math.random() * 4) : Math.floor(Math.random() * 5); return { k:'dn', i, num, ci, ch: maxCh() }; }
+    if (k === 'a'){ if (only == null && !dTaught(e[2] === 3 ? 'a3' : 'a1')) continue; const g = pick(['m','f','n']), num = pick(['sg','pl']), ci = Math.floor(Math.random() * 5);
+      if (g === 'm' && num === 'sg' && ci === 0) continue; return { k:'da', i, g, num, ci, ch: maxCh() }; }
+    const c = dConj(e); if (only == null && (!f.conj.includes(c) || !dTaught('c' + c))) continue;
+    const moods = f.mood.filter(m => m === 'ind' || (m === 'imp' && max >= 13) || (m === 'sub' && max >= 42)), mood = moods.includes('ind') && (moods.length === 1 || Math.random() < 0.7) ? 'ind' : pick(moods.filter(m => m !== 'ind').length ? moods.filter(m => m !== 'ind') : ['ind']);
+    if (mood === 'imp'){ const sp = { k:'dv', i, tn:'pres', voice:'act', mood, n: Math.random() < 0.5 ? 1 : 4, ch: maxCh() }; return sp; }
+    if (mood === 'sub'){ const st = ['spres','simpf'].concat(max >= 47 ? ['sperf','splup'] : []).filter(x => f.tn.includes(SUBJ_TO_TN[x])); if (!st.length) continue; const tn = pick(st), p = Math.floor(Math.random() * 6); if (!dVerb(e, tn, 'act', 'sub', p)) continue; return { k:'dv', i, tn, voice:'act', mood, n:p, ch: maxCh() }; }
+    const passOk = max >= ({ '1':19, '2':20, '3':23, '3io':24, '4':30 })[c] && e[4] !== 'INTRANS';
+    const vs = f.voice.filter(x => x === 'act' || passOk), voice = pick(vs.length ? vs : ['act']);
+    const ts = tns.filter(x => f.tn.includes(x)); if (!ts.length) continue;
+    const tn = pick(ts), p = Math.floor(Math.random() * 6); if (!dVerb(e, tn, voice, 'ind', p)) continue;
+    return { k:'dv', i, tn, voice, mood:'ind', n:p, ch: maxCh() };
+  }
+  return null;
+}
+const BASIC_K = { n:'n', a:'a', vla:'v', ven:'v', impla:'v', impen:'v' };
+const D_END_HINT = { 1:'-a, -ae, -ae, -am, -ā; plural -ae, -ārum, -īs, -ās, -īs', 2:'-us (-er, -um), -ī, -ō, -um, -ō; plural -ī (-a), -ōrum, -īs, -ōs (-a), -īs', 3:'(nominative varies), -is, -ī, -em, -e; plural -ēs (-a, -ia), -um (-ium), -ibus, -ēs (-a, -ia), -ibus', 4:'-us, -ūs, -uī, -um, -ū; plural -ūs, -uum, -ibus, -ūs, -ibus', 5:'-ēs, -eī, -eī, -em, -ē; plural -ēs, -ērum, -ēbus, -ēs, -ēbus' };
+function dictFormEx(spec){
+  const e = DICT[spec.i], mean = esc(dShort(e)), base = { show:e[0], lang:'la', placeholder:'Type the Latin form', modelLang:'la', nextLabel:'Next word' };
+  if (spec.k === 'dn'){ const F0 = dNoun(e), model = F0[spec.num][spec.ci];
+    return Object.assign(base, { task:'Type the ' + CASES[spec.ci] + ' ' + (spec.num === 'sg' ? 'singular' : 'plural'), sub:'"' + mean + '" · a word from the dictionary', subHTML:true, model, check: x => checkLa(x, [model]),
+      hint:'<h3>' + ['','First','Second','Third','Fourth','Fifth'][e[2]] + ' declension</h3><p>Find the base in the second form (the genitive singular), then add the ending: <span lang="la">' + D_END_HINT[e[2]] + '</span>.</p>' }); }
+  if (spec.k === 'da'){ const model = dAdj(e)[spec.g][spec.num][spec.ci];
+    return Object.assign(base, { task:'Type the ' + GENDER_WORD[spec.g] + ' ' + CASES[spec.ci] + ' ' + (spec.num === 'sg' ? 'singular' : 'plural'), sub:'"' + mean + '" · a word from the dictionary', subHTML:true, model, check: x => checkLa(x, [model]),
+      hint:'<h3>Adjectives</h3><p>' + (e[2] === 1 ? 'This adjective uses second-declension endings for masculine and neuter, first-declension endings for feminine.' : 'This is a third-declension adjective: -is in the genitive, -ī in the ablative singular, -ium in the genitive plural, and -ia in the neuter plural.') + '</p>' }); }
+  const model = dVerb(e, spec.tn, spec.voice, spec.mood, spec.n);
+  const task = spec.mood === 'imp' ? 'Type the command to ' + (spec.n === 1 ? 'one person' : 'more than one person')
+    : 'Type the ' + (spec.mood === 'sub' ? TNAME[SUBJ_TO_TN[spec.tn]] + ' subjunctive' : TNAME[spec.tn] + (spec.voice === 'pas' ? ' passive' : ' active')) + ' for "' + WHO_LONG[spec.n] + '"';
+  return Object.assign(base, { task, sub:'"' + mean + '" · a word from the dictionary', subHTML:true, model, check: x => checkLa(x, [model]),
+    hint:'<h3>Building the form</h3><p>The present, imperfect, and future use the stem of the second principal part. The perfect, pluperfect, and future perfect active use the third principal part without <span lang="la">-ī</span>. The perfect passive system uses the fourth principal part with a form of <span lang="la">sum</span>.</p>' });
+}
+function dictPractice(i){
+  if (!DICT) return;
+  if (!F) startForms();
+  F.lock = i; state.mode = 'forms'; state.fm = 'one'; F.ex = makeFormEx(); save(); window.scrollTo(0, 0); render('#ans');
+}
+/* noun or verb, with a word the student has never seen */
+function makeDictNv(){
+  if (!DPOOL) return null;
+  for (let t = 0; t < 30; t++){
+    const isV = Math.random() < 0.5, i = pick(DPOOL[isV ? 'v' : 'n']), e = DICT[i]; if (!e) continue;
+    let w, why;
+    if (isV){ const tn = pick(tensesUpTo(VB.porto, maxCh())), p = Math.floor(Math.random() * 6); w = dVerb(e, tn, 'act', 'ind', p); if (!w) continue;
+      why = '<strong lang="la">' + esc(w) + '</strong> is a verb: its ending is a ' + TNAME[tn] + ' ending for "' + WHO_LONG[p] + '". It comes from <span lang="la">' + esc(e[0]) + '</span>, "' + esc(dShort(e)) + '".'; }
+    else { if (!dTaught('d' + e[2])) continue; const F0 = dNoun(e), num = pick(['sg','pl']), ci = Math.floor(Math.random() * 5); w = F0[num][ci];
+      why = '<strong lang="la">' + esc(w) + '</strong> is a noun: it is the ' + CASES[ci] + ' ' + (num === 'sg' ? 'singular' : 'plural') + ' of <span lang="la">' + esc(e[0]) + '</span>, "' + esc(dShort(e)) + '" (' + ['','first','second','third','fourth','fifth'][e[2]] + ' declension).'; }
+    if (DICT.some(x => x !== e && ((isV && x[1] === 'N') || (!isV && x[1] === 'V')) && x.slice(7).some(s => s && s !== 'zzz' && w.startsWith(s) && w.length - s.length <= 5))) continue;
+    return { choice:true, kind:'nv', task:'Is this word a noun or a verb?', showHTML:'<p class="big" lang="la">' + esc(w) + '</p>', sub:'A word you probably have not seen. Look at the ending.',
+      opts:[{id:'n',label:'Noun',small:'a person, place, or thing'},{id:'v',label:'Verb',small:'an action, or a form of "be"'}], correct:[isV ? 'v' : 'n'], rec:null, nextLabel:'Next word', explain: why };
+  }
+  return null;
+}
+/* vocabulary from the whole dictionary */
+function dCard(i){ const e = DICT[i], g = e[1] === 'N' ? ({ M:'m.', F:'f.', N:'n.', C:'m./f.' })[e[4]] || '' : '';
+  return { id:'d:' + i, ch: state.chs[0] || 1, la: e[1] === 'N' ? e[0].replace(/ (m\.\/f\.|m\.|f\.|n\.)$/, '') : e[0], en: dShort(e), full: e[6], tag: g }; }
+function vsrc(){
+  if (!state.vall) return VOCAB.filter(inCh);
+  if (!DICT) return [];
+  if (!DCARDS.length){ const ids = shuffle(DICT.map((e, i) => i).filter(i => 'AB'.includes(DICT[i][5]) && ['N','V','ADJ','ADV'].includes(DICT[i][1]) && !/^[A-Z]/.test(DICT[i][0]) && !JENMAP.has(dHead(DICT[i])))).slice(0, 40);
+    DCARDS = ids.map(dCard); }
+  return DCARDS;
+}
+const wordsSeg = () => '<div class="seg" role="group" aria-label="Which words"><span class="seglab">Words:</span>' + [['jen','Jenney\'s words'],['all','All dictionary words']].map(o => '<button type="button" data-vall="' + o[0] + '" aria-pressed="' + ((o[0] === 'all') === !!state.vall) + '">' + o[1] + '</button>').join('') + '</div>';
+/* the Dictionary page */
+const D_POS = { N:'noun', V:'verb', ADJ:'adjective', ADV:'adverb', PREP:'preposition', CONJ:'conjunction', INTERJ:'interjection' };
+function dictSearch(q0){
+  const q = dBare(q0); if (!q) return [];
+  const out = [], re1 = new RegExp('(^|[^a-z])' + q + '([^a-z]|$)');
+  DICT.forEach((e, i) => {
+    const h = dHead(e); let sc = -1;
+    if (h === q) sc = 0;
+    else if (q.length >= 3 && dictOk(e) && e.slice(7).some(s => s && s !== 'zzz' && s.length >= 2 && q.startsWith(s) && q.length - s.length <= 7) && dForms(e).includes(q)) sc = 1;
+    else if (q.length >= 3 && re1.test(strip(dShort(e)))) sc = 1.5;
+    else if (h.startsWith(q)) sc = 2;
+    else if (q.length >= 3 && re1.test(strip(e[6]))) sc = 3;
+    if (sc >= 0) out.push([sc, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.indexOf(e[5]), e[0].length, i]);
+  });
+  out.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  return out.slice(0, 30).map(x => x[3]);
+}
+function dictResults(){
+  if (!DICT) return '<p>' + (DICT_FAILED ? 'The dictionary file could not be loaded. Keep dictionary.js next to this page.' : 'Loading the dictionary…') + '</p>';
+  if (!D_Q.trim()) return '<p class="dnote">Type a Latin word in any form (<span lang="la">puellae, portābant, rēgis</span>) or an English word (<em>war</em>). Words from Jenney\'s lists are marked with their chapter.</p>';
+  const hits = dictSearch(D_Q);
+  if (!hits.length) return '<p>No match for "' + esc(D_Q) + '". Check the spelling, or try the first form of the word.</p>';
+  return '<ol class="dres">' + hits.map(i => { const e = DICT[i], j = JENMAP.get(dHead(e)), can = DPOOL && (DPOOL.n.includes(i) || DPOOL.a.includes(i) || DPOOL.v.includes(i) || (j && ['N','ADJ','V'].includes(e[1]) && dictOk(e)));
+    return '<li><div class="dh"><strong lang="la">' + esc(e[0]) + '</strong><span class="dpos">' + D_POS[e[1]] + dInfo(e) + '</span>' + (j ? '<span class="jen">Jenney ch. ' + j.ch + '</span>' : '') + '</div>' +
+      '<p class="dm">' + esc(e[6].replace(/[;,\s]+$/, '')) + '</p>' + (can ? '<button type="button" class="tool" data-dlock="' + i + '">Practice its endings</button>' : '') + '</li>'; }).join('') + '</ol>';
+}
+function dForms(e){
+  if (e[1] === 'N'){ const F0 = dNoun(e); return F0.sg.concat(F0.pl); }
+  if (e[1] === 'ADJ'){ const A = dAdj(e); return ['m','f','n'].flatMap(g => A[g].sg.concat(A[g].pl)); }
+  const out = [], c = dConj(e); if (c === 'irr') return out;
+  ['pres','impf','fut','perf','plup','futp'].forEach(tn => ['act','pas'].forEach(vo => { for (let p = 0; p < 6; p++){ const f = dVerb(e, tn, vo, 'ind', p); if (f && !/ /.test(f)) out.push(f); } }));
+  ['spres','simpf','sperf','splup'].forEach(tn => { for (let p = 0; p < 6; p++){ const f = dVerb(e, tn, 'act', 'sub', p); if (f) out.push(f); } });
+  out.push(dVerb(e, 'pres', 'act', 'imp', 1), dVerb(e, 'pres', 'act', 'imp', 4), e[8] + D_INF[c]);
+  return out.filter(Boolean).map(dBare);
+}
+const dictOk = e => (e[1] === 'N' && e[7] && e[8] && [1,2,3,4,5].includes(e[2]) && e[3] <= 5) || (e[1] === 'ADJ' && e[7] && e[8] && (e[2] === 1 || e[2] === 3) && e[3] <= 3) || (e[1] === 'V' && ['X','TRANS','INTRANS'].includes(e[4]) && dConj(e) !== 'irr' && e[7] && e[8]);
+function dInfo(e){
+  if (e[1] === 'N') return ', ' + ['','1st','2nd','3rd','4th','5th'][e[2]] + ' declension';
+  if (e[1] === 'V'){ const c = dConj(e); return c === 'irr' ? ', irregular' : ', ' + ({ '1':'1st', '2':'2nd', '3':'3rd', '3io':'3rd -iō', '4':'4th' })[c] + ' conjugation' + (e[4] === 'DEP' ? ', deponent' : ''); }
+  if (e[1] === 'ADJ') return e[2] === 3 ? ', 3rd declension' : ', 1st/2nd declension';
+  return '';
+}
+VIEWS.dict = function(){
+  loadDict();
+  return '<div class="notes dictview"><h2>Dictionary</h2><label class="sr" for="dq">Search the dictionary</label><input id="dq" class="dq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search Latin or English" value="' + esc(D_Q) + '"><div id="dout" aria-live="polite">' + dictResults() + '</div></div>';
+};
+document.addEventListener('input', e => { if (e.target && e.target.id === 'dq'){ D_Q = e.target.value; clearTimeout(dictSearch.t); dictSearch.t = setTimeout(() => { const o = $('#dout'); if (o) o.innerHTML = dictResults(); }, 180); } });
 let modeOpen = false;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && modeOpen){ modeOpen = false; render(); const mb = $('#modeopen'); if (mb) mb.focus(); } });
 function render(focus){
@@ -8752,6 +8987,9 @@ document.addEventListener('click', e => {
     render('[data-mode="sentences"]'); window.scrollTo(0, 0); return;
   }
   if (t.dataset.mode){ modeOpen = false; if (t.dataset.mode === 'review') R = null; if (F) F.back = null; state.mode = t.dataset.mode; save(); return render(); }
+  if (t.dataset.vall){ state.vall = t.dataset.vall === 'all'; if (state.vall){ loadDict(); DCARDS = []; } C = Q = Y = G = null; save(); return render('[data-vall="' + t.dataset.vall + '"]'); }
+  if (t.dataset.dlock){ dictPractice(+t.dataset.dlock); return; }
+  if (t.dataset.act === 'dunlock'){ if (F) F.lock = null; if (F){ F.ex = makeFormEx(); } return render(); }
   if (t.dataset.set){
     if (state.mode === 'sentences'){
       const keep = S && S.gen ? [S.gRight, S.gTried] : null;
@@ -8796,6 +9034,7 @@ document.addEventListener('keydown', e => {
 
 if (typeof globalThis.__tabulaTest === 'function') globalThis.__tabulaTest({ SENTS, LOOK, strip, words, checkEn, checkLa, VERBS, NOUNS, PERS, PRON, ph, simple, PRON_EN, VIEWS, state, makeFormEx, genSentence, lookupWord, CHAPTERS, makeCaseItem, USES, LESSONS, USE_LESSON, REF, VOCAB, WORDCH, WORDCOUNT, notBuiltHTML, shortEn });
 const chseg = $('#chseg');
+if (state.vall || state.mode === 'dict' || state.mode === 'forms' || state.missed.some(r => (r.t === 'f' && /^d[nav]$/.test(r.spec.k)) || (r.t === 'v' && String(r.id).startsWith('d:')))) loadDict();
 render();
 })();
 </script>

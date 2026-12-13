@@ -7,8 +7,9 @@ Tabula is a free Latin practice website for students using Jenney's *First Year 
 Every practice page starts with a short lesson on the chapter's grammar, then goes straight into practice.
 
 - **Sentences:** translate Latin to English or English to Latin, with a step-by-step explanation of each sentence and new sentences generated on demand.
-- **Vocabulary:** flashcards, Learn, Type it, and Gender practice for each chapter's word list.
-- **Forms:** make noun, adjective, and verb forms. Checkboxes let a student practice only what they've learned so far: nouns, adjectives, or verbs; each declension and conjugation; each tense; active or passive voice; and indicative, imperative, or subjunctive mood. While practicing, it shows accuracy, how many are right, and how many in a row.
+- **Vocabulary:** flashcards, Learn, Type it, and Gender practice. A **Words** switch picks between **Jenney's words** (the chapter lists) and **All dictionary words** (new words from the full dictionary).
+- **Dictionary:** search about 36,000 Latin words by any form (*puellae*, *portābant*) or by English meaning. Words from Jenney's lists show their chapter, and **Practice its endings** drills that one word.
+- **Forms:** make noun, adjective, and verb forms. Checkboxes let a student practice only what they've learned so far: nouns, adjectives, or verbs; each declension and conjugation; each tense; active or passive voice; and indicative, imperative, or subjunctive mood. While practicing, it shows accuracy, how many are right, and how many in a row. Ending practice uses words from the dictionary that aren't in Jenney's lists, so students practice the pattern instead of a word they've memorized. **Noun or verb?** works the same way.
 - **Cases:** name the case of a word and how it is used.
 - **Test:** a practice quiz with no hints.
 - **Review:** every wrong answer comes back until it is answered right.
@@ -50,10 +51,15 @@ All of the site's content lives inside `index.html`. To change something:
 ```
 Latin-Study-Website/
 ├── index.html           the whole website: layout, styles, word lists, sentences, and code
+├── dictionary.js        the full Latin dictionary used by the Dictionary page and new-word practice
 ├── vocabulary.js        a separate word list (not used by the site yet)
 ├── PROJECT-OUTLINE.md   our original project plan
 └── README.md            this file
 ```
+
+## Credits
+
+The dictionary comes from WORDS by William Whitaker, which is free for any use. It has no macrons, so dictionary words show without them.
 
 ## Working on it together
 
