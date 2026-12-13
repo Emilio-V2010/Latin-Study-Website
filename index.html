@@ -349,6 +349,18 @@ footer p{margin:0; max-width:38rem}
 .prog .bar{margin:.5rem 0;height:8px;border-radius:4px}.prog .bar i{border-radius:4px}
 .prog .pf{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;color:var(--muted)}
 #streak .linkish{margin-left:.5rem}
+.ffp{border:1px solid var(--line);border-radius:8px;background:var(--paper);margin:.75rem 0 .25rem;max-width:100%}
+.ffp summary{cursor:pointer;padding:.6rem 1rem;min-height:44px;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.ffp summary small{color:var(--muted)}
+.ffb{padding:0 1rem .75rem}
+.ffp fieldset{border:0;padding:0;margin:.6rem 0 0}
+.ffp legend{font-weight:700;padding:0;margin-bottom:.2rem}
+.ffg{display:flex;flex-wrap:wrap;gap:.1rem 1rem}
+.ffg label{display:inline-flex;align-items:center;gap:.4rem;min-height:40px;cursor:pointer}
+.ffg input{width:20px;height:20px;accent-color:var(--purple);margin:0}
+.ffnote{color:var(--muted);font-size:.95rem;margin:.6rem 0 0}
+.ffwarn{color:var(--bad);margin:.4rem 0 0}
+.accline{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
 </style>
 </head>
 <body>
@@ -423,11 +435,13 @@ const state = {
   missed: Array.isArray(saved.missed) ? saved.missed.filter(r => r && r.t) : [],
   fm: ['one','chart','name','nv'].includes(saved.fm) ? saved.fm : 'one',
   fv: ['both','act','pas'].includes(saved.fv) ? saved.fv : 'both',
+  ff: (() => { const d = { kind:['n','a','v','o'], decl:[1,2,3,4,5], conj:['1','2','3','3io','4'], tn:['pres','impf','fut','perf','plup','futp'], voice:['act','pas'], mood:['ind','imp','sub'] }, s0 = saved.ff && typeof saved.ff === 'object' ? saved.ff : {};
+    Object.keys(d).forEach(k => { if (Array.isArray(s0[k])) d[k] = d[k].filter(v => s0[k].includes(v)); }); return d; })(),
   tCount: saved.tCount >= 1 && saved.tCount <= 50 ? saved.tCount : 10,
   streak: saved.streak && typeof saved.streak === 'object' ? saved.streak : { last:'', days:0, today:0 }
 };
 function save(){
-  try { localStorage.setItem(KEY, JSON.stringify({ fv: state.fv, chs: state.chs, mode: state.mode, dir: state.dir, cardDir: state.cardDir, vm: state.vm, starred: [...state.starred], done: [...state.done], missed: state.missed, fm: state.fm, tCount: state.tCount, vstar: state.vstar, tMode: state.tMode, streak: state.streak, prog: state.prog })); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify({ fv: state.fv, chs: state.chs, mode: state.mode, dir: state.dir, cardDir: state.cardDir, vm: state.vm, starred: [...state.starred], done: [...state.done], missed: state.missed, fm: state.fm, tCount: state.tCount, vstar: state.vstar, tMode: state.tMode, streak: state.streak, prog: state.prog, ff: state.ff })); } catch (e) {}
 }
 /* chapters: any mix can be picked, like 2 and 4 */
 const isAll = () => state.chs.length === CHAPTERS.length;
@@ -5653,14 +5667,78 @@ function adjSpec(a){
 }
 /* what the drills can use: the chapter's own words, plus sum when chapter 9 (its imperfect and future) is picked */
 function formPool(withAdj){
-  let pool = NOUNS.filter(inCh).filter(n => !n.pron).concat(VERBS.filter(inCh), withAdj ? ADJS.filter(inCh).filter(a => !a.indecl) : []);
+  const inC = FF_WIDE ? (x => x.ch <= maxCh()) : inCh;
+  let pool = NOUNS.filter(inC).filter(n => !n.pron).concat(VERBS.filter(inC), withAdj ? ADJS.filter(inC).filter(a => !a.indecl) : []);
   if (state.chs.includes(9) && !pool.includes(VB.sum)) pool.push(VB.sum);
   /* a chapter with few nouns and verbs of its own (like 36, mostly adverbs) borrows the words of the chapters before it */
   if (pool.filter(x => !x.noPl && !x.plOnly).length < 3) pool = pool.concat(NOUNS.concat(VERBS).filter(x => x.ch <= maxCh() && x.ch >= maxCh() - 6 && !inCh(x) && !x.proper));
   return pool;
 }
 const pickTense = it => { const t = tensesFor(it); return it.irregular && state.chs.includes(9) && Math.random() < 0.75 ? pick(t.filter(x => x === 'impf' || x === 'fut')) : pick(t); };
+/* what a Forms question is: noun (and its declension), adjective, verb (conjugation, tense, voice, mood), or another form */
+let FF_WIDE = false;
+const SUBJ_TO_TN = { spres:'pres', simpf:'impf', sperf:'perf', splup:'plup' };
+function formInfo(spec){
+  const k = spec && spec.k;
+  if (k === 'n'){ const n = NB[spec.nom]; return { kind:'n', decl: n ? n.d : 0 }; }
+  if (k === 'a') return { kind:'a' };
+  const vk = spec && VB[spec.key], conj = !vk || vk.irregular || vk.irr52 ? 'irr' : vk.io ? '3io' : String(vk.cj || 1);
+  if (k === 'vla' || k === 'ven') return { kind:'v', conj, tn: spec.tn || 'pres', voice: spec.voice === 'pass' ? 'pas' : 'act', mood:'ind' };
+  if (k === 'impla' || k === 'impen') return { kind:'v', conj, tn:'pres', voice:'act', mood:'imp' };
+  if (k === 'subj') return { kind:'v', conj, tn: SUBJ_TO_TN[spec.tn] || null, voice: spec.pass ? 'pas' : 'act', mood:'sub' };
+  if (['hort','purp','icmd','fear','iq','res','cumx'].includes(k)) return { kind:'v', conj, tn:null, voice:'act', mood:'sub' };
+  if (k === 'dep') return { kind:'v', conj, tn: spec.tn || 'pres', voice:'pas', mood:'ind' };
+  if (k === 'pp') return { kind:'v', conj, tn:null, voice:null, mood:null };
+  return { kind:'o' };
+}
+function formOk(spec){
+  const f = state.ff, x = formInfo(spec);
+  if (!f.kind.includes(x.kind)) return false;
+  if (x.kind === 'n' && x.decl && !f.decl.includes(x.decl)) return false;
+  if (x.kind === 'v'){
+    if (x.conj !== 'irr' && !f.conj.includes(x.conj)) return false;
+    if (x.tn && !f.tn.includes(x.tn)) return false;
+    if (x.voice && !f.voice.includes(x.voice)) return false;
+    if (x.mood && !f.mood.includes(x.mood)) return false;
+  }
+  return true;
+}
+function syncFv(){ const a = state.ff.voice.includes('act'), p = state.ff.voice.includes('pas'); state.fv = a && !p ? 'act' : p && !a ? 'pas' : 'both'; }
 function makeFormEx(spec){
+  if (spec || state.mode !== 'forms') return makeFormEx0(spec);
+  let ex = null;
+  for (let i = 0; i < 60; i++){ ex = makeFormEx0(); if (formOk(ex.miss.spec)){ if (F) F.noMatch = false; return ex; } }
+  /* nothing from these chapters' own words fits: use words from earlier chapters too */
+  FF_WIDE = true;
+  try { for (let i = 0; i < 120; i++){ const e2 = makeFormEx0(); if (formOk(e2.miss.spec)){ if (F) F.noMatch = false; return e2; } } } finally { FF_WIDE = false; }
+  if (F) F.noMatch = true;
+  return ex;
+}
+const FF_GROUPS = [
+  ['kind', 'Practice', [['n','Nouns'],['a','Adjectives'],['v','Verbs'],['o','Other forms (participles, infinitives, and more)']]],
+  ['decl', 'Noun declensions', [[1,'1st'],[2,'2nd'],[3,'3rd'],[4,'4th'],[5,'5th']]],
+  ['conj', 'Verb conjugations', [['1','1st'],['2','2nd'],['3','3rd'],['3io','3rd -iō'],['4','4th']]],
+  ['tn', 'Tenses', [['pres','Present'],['impf','Imperfect'],['fut','Future'],['perf','Perfect'],['plup','Pluperfect'],['futp','Future perfect']]],
+  ['voice', 'Voice', [['act','Active'],['pas','Passive']]],
+  ['mood', 'Mood', [['ind','Indicative'],['imp','Imperative'],['sub','Subjunctive']]]
+];
+let ffOpen = false;
+function ffPanel(){
+  const on = FF_GROUPS.reduce((a, g) => a + state.ff[g[0]].length, 0), all = FF_GROUPS.reduce((a, g) => a + g[2].length, 0);
+  return '<details class="ffp"' + (ffOpen ? ' open' : '') + '><summary>Choose what to practice <small>(' + (on === all ? 'everything' : on + ' of ' + all + ' boxes checked') + ')</small></summary><div class="ffb">' +
+    FF_GROUPS.map(g => '<fieldset><legend>' + g[1] + '</legend><div class="ffg">' + g[2].map(o => '<label><input type="checkbox" data-ff="' + g[0] + '" value="' + o[0] + '"' + (state.ff[g[0]].includes(o[0]) ? ' checked' : '') + '> ' + o[1] + '</label>').join('') + '</div></fieldset>').join('') +
+    '<p class="ffnote">Uncheck anything you haven\'t learned yet. Questions come from the chapters you picked, or from earlier chapters when that\'s the only way to match your boxes.</p></div></details>';
+}
+document.addEventListener('toggle', e => { if (e.target && e.target.classList && e.target.classList.contains('ffp')) ffOpen = e.target.open; }, true);
+document.addEventListener('change', e => {
+  const t = e.target; if (!t || !t.dataset || !t.dataset.ff) return;
+  const g = t.dataset.ff, v = g === 'decl' ? +t.value : t.value, a = state.ff[g], i = a.indexOf(v);
+  if (t.checked && i < 0) a.push(v); if (!t.checked && i >= 0) a.splice(i, 1);
+  syncFv(); save();
+  if (F && state.mode === 'forms'){ F.ex = makeFormEx(); F.chart = null; }
+  render(); const el = document.querySelector('[data-ff="' + g + '"][value="' + t.value + '"]'); if (el) el.focus();
+});
+function makeFormEx0(spec){
   if (!spec && state.fv === 'both' && maxCh() >= 52 && Math.random() < (state.chs.includes(52) || state.chs.includes(53) || state.chs.includes(54) ? 0.55 : 0.06)){ const v = pick(IRR52.filter(x => x.ch <= maxCh() && (!(state.chs.includes(53) || state.chs.includes(54)) || state.chs.includes(52) || state.chs.includes(x.ch)))); spec = { k:'irr52', key:v.key, tn:pick(['pres','pres','impf','fut','perf','spres','simpf']), i:Math.floor(Math.random() * 6) }; }
   if (!spec && state.fv === 'both' && maxCh() >= 51 && Math.random() < (state.chs.includes(51) ? 0.45 : 0.05)){ const ks = TRANS.filter(k => VB[k].ch <= maxCh() && VB[k].ptc && TAKES[k].some(o => o[0] !== '@' && NB[o.split('/')[0]].ch <= maxCh() && !NB[o.split('/')[0]].proper)); if (ks.length){ const k = pick(ks), o = pick(TAKES[k].filter(o => o[0] !== '@' && NB[o.split('/')[0]].ch <= maxCh() && !NB[o.split('/')[0]].proper)).split('/'); spec = { k:'aax', key:k, nom:o[0], num:o[1] }; } }
   if (!spec && state.fv === 'both' && maxCh() >= 50 && Math.random() < ([50, 51, 55].some(c => state.chs.includes(c)) ? 0.55 : 0.06)){ const own = DEPS.filter(x => state.chs.includes(x.ch)), v = pick(own.length ? own : DEPS.filter(x => x.ch <= maxCh())); spec = { k:'dep', key:v.key, tn:pick(['pres','pres','impf','fut','perf']), i:Math.floor(Math.random() * 6) }; }
@@ -7459,7 +7537,7 @@ const VIEWS = {
     const back = F.back ? '<p class="backline"><button type="button" class="linkish" data-mode="' + F.back + '">' + (F.back === 'review' ? '← Back to Review' : F.back === 'sentences' ? '← Back to your sentence' : '← Back') + '</button></p>' : '';
     const fmSeg = back + '<div class="seg" role="group" aria-label="Drill type">' +
       [['one','One form'],['chart','Full chart'],['name','Name it'],['nv','Noun or verb?']].map(o => '<button type="button" data-fm="' + o[0] + '" aria-pressed="' + (state.fm === o[0]) + '">' + o[1] + '</button>').join('') + '</div>' +
-      (maxCh() >= 19 && state.fm !== 'nv' ? '<div class="seg voiceseg" role="group" aria-label="Voice"><span class="seglab">Verbs:</span>' + [['both','Active and passive'],['act','Active only'],['pas','Passive only']].map(o => '<button type="button" data-fv="' + o[0] + '" aria-pressed="' + (state.fv === o[0]) + '">' + o[1] + '</button>').join('') + '</div>' : '');
+      (state.fm === 'one' ? ffPanel() : '');
     if (state.fm === 'name'){
       if (!F.name) F.name = makeNameEx();
       return '<div class="above">' + fmSeg + '<p class="count">' + (F.nTried ? (F.nRight || 0) + ' of ' + F.nTried + ' right so far' : 'Read the form, then pick what it is.') + '</p></div>' + nameHTML(F.name);
@@ -7478,7 +7556,8 @@ const VIEWS = {
       const cnt = F.cTried ? F.cRight + ' of ' + F.cTried + ' boxes right so far' : 'Fill in the whole chart, then check it.';
       return '<div class="above">' + fmSeg + '<p class="count">' + cnt + '</p></div>' + chartHTML(F.chart);
     }
-    return '<div class="above">' + fmSeg + '<p class="count">' + (F.tried ? F.right + ' of ' + F.tried + ' right so far' : 'Build the form the tablet asks for.') + '</p></div>' + exHTML(F.ex);
+    const acc = F.tried ? '<p class="count accline"><span>Accuracy <b>' + Math.round(100 * F.right / F.tried) + '%</b></span><span>' + F.right + ' of ' + F.tried + ' right</span><span>' + (F.row || 0) + ' in a row' + (F.best > 1 ? ' (best ' + F.best + ')' : '') + '</span></p>' : '<p class="count">Build the form the tablet asks for.</p>';
+    return '<div class="above">' + fmSeg + acc + (F.noMatch ? '<p class="ffwarn">No question in these chapters matches every box you checked, so this one is outside them. Check more boxes or pick other chapters.</p>' : '') + '</div>' + exHTML(F.ex);
   },
   test(){
     const where = isAll() ? ALLCH : listCh(state.chs);
@@ -8402,7 +8481,7 @@ function act(name, el){
     if (!v){ ex.msg = 'Type an answer first.'; return render('#ans'); }
     const r = ex.check(v);
     ex.checked = true; ex.ok = r.ok; ex.note = r.note; ex.msg = '';
-    if (state.mode === 'forms'){ F.tried++; if (r.ok) F.right++; }
+    if (state.mode === 'forms'){ F.tried++; if (r.ok) F.right++; F.row = r.ok ? (F.row || 0) + 1 : 0; F.best = Math.max(F.best || 0, F.row); }
     if (state.mode === 'parts' && BP){ BP.tried++; if (r.ok) BP.right++; }
     if (state.mode === 'sentences' && S.gen){ S.gTried++; if (r.ok) S.gRight++; }
     if (state.mode === 'review'){ R.tried++; if (r.ok) R.right++; }

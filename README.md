@@ -8,7 +8,7 @@ Every practice page starts with a short lesson on the chapter's grammar, then go
 
 - **Sentences:** translate Latin to English or English to Latin, with a step-by-step explanation of each sentence and new sentences generated on demand.
 - **Vocabulary:** flashcards, Learn, Type it, and Gender practice for each chapter's word list.
-- **Forms:** make noun, adjective, and verb forms, active or passive.
+- **Forms:** make noun, adjective, and verb forms. Checkboxes let a student practice only what they've learned so far: nouns, adjectives, or verbs; each declension and conjugation; each tense; active or passive voice; and indicative, imperative, or subjunctive mood. While practicing, it shows accuracy, how many are right, and how many in a row.
 - **Cases:** name the case of a word and how it is used.
 - **Test:** a practice quiz with no hints.
 - **Review:** every wrong answer comes back until it is answered right.
