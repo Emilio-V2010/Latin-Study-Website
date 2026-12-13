@@ -337,6 +337,18 @@ footer p{margin:0; max-width:38rem}
 .tabs.modes button, .tabs.modes button:first-child{border:1px solid var(--line); border-radius:8px; padding:.55rem .7rem; margin:0; text-align:left; color:var(--ink); white-space:normal}
 .tabs.modes button[aria-current="page"]{border-color:var(--purple); background:var(--purple); color:var(--on-purple)}
 .tabs.modes button[aria-current="page"] .badge{background:var(--on-purple); color:var(--purple)}
+.lesson{display:block;max-width:100%;min-width:0;overflow:hidden;margin:0 0 1.25rem;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.lesson summary{cursor:pointer;padding:.75rem 1rem;font-family:var(--display);font-size:1.1rem;line-height:1.3;min-height:44px;list-style-position:inside}
+.lesson[open] summary{border-bottom:1px solid var(--line)}
+.lesson .lbody{display:block;width:100%;box-sizing:border-box;padding:.25rem 1rem 1rem;max-width:none;min-width:0;overflow-wrap:break-word}.lesson .scroll{width:100%;max-width:100%;overflow-x:auto}
+.lesson .lbody h3{margin-top:1rem}
+.prog{list-style:none;padding:0;margin:1rem 0 0;display:grid;gap:.75rem}
+.prog li{border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:.75rem 1rem}
+.prog .ph{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.6rem;align-items:baseline}
+.prog .pnum{font-weight:700}.prog .ptop{color:var(--muted)}.prog .ppct{font-weight:700;font-size:1.2rem}
+.prog .bar{margin:.5rem 0;height:8px;border-radius:4px}.prog .bar i{border-radius:4px}
+.prog .pf{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;color:var(--muted)}
+#streak .linkish{margin-left:.5rem}
 </style>
 </head>
 <body>
@@ -359,14 +371,11 @@ footer p{margin:0; max-width:38rem}
     <nav id="modes" class="tabs modes" aria-label="Study mode" hidden>
       <button type="button" data-mode="sentences">Sentences</button>
       <button type="button" data-mode="vocab">Vocabulary</button>
-      <button type="button" data-mode="parts">Bases &amp; parts</button>
       <button type="button" data-mode="forms">Forms</button>
       <button type="button" data-mode="cases">Cases</button>
       <button type="button" data-mode="test">Test</button>
-      <button type="button" data-mode="lookup">Look up</button>
-      <button type="button" data-mode="notes">Notes</button>
-      <button type="button" data-mode="map">Map</button>
       <button type="button" data-mode="review">Review</button>
+      <button type="button" data-mode="progress">Progress</button>
     </nav>
     </div>
   </div>
@@ -402,7 +411,8 @@ const state = {
   chs: Array.isArray(saved.chs) && saved.chs.length === 1 && Number.isInteger(saved.chs[0]) && saved.chs[0] > LAST && saved.chs[0] <= 60 && saved.chs[0] !== 19 ? [saved.chs[0]]
     : Array.isArray(saved.chs) && saved.chs.some(c => CHAPTERS.includes(c)) ? CHAPTERS.filter(c => saved.chs.includes(c))
     : saved.ch === 'both' || saved.ch === 'all' ? CHAPTERS.slice() : CHAPTERS.includes(+saved.ch) ? [+saved.ch] : [1],
-  mode: ['sentences','vocab','forms','cases','test','lookup','notes','map','review'].includes(saved.mode) ? saved.mode : 'sentences',
+  mode: ['sentences','vocab','forms','cases','test','review','progress'].includes(saved.mode) ? saved.mode : 'sentences',
+  prog: saved.prog && typeof saved.prog === 'object' ? saved.prog : {},
   dir: saved.dir === 'en-la' ? 'en-la' : 'la-en',
   cardDir: saved.cardDir === 'en' ? 'en' : 'la',
   vm: ['learn','type','gender'].includes(saved.vm) ? saved.vm : 'cards',
@@ -417,7 +427,7 @@ const state = {
   streak: saved.streak && typeof saved.streak === 'object' ? saved.streak : { last:'', days:0, today:0 }
 };
 function save(){
-  try { localStorage.setItem(KEY, JSON.stringify({ fv: state.fv, chs: state.chs, mode: state.mode, dir: state.dir, cardDir: state.cardDir, vm: state.vm, starred: [...state.starred], done: [...state.done], missed: state.missed, fm: state.fm, tCount: state.tCount, vstar: state.vstar, tMode: state.tMode, streak: state.streak })); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify({ fv: state.fv, chs: state.chs, mode: state.mode, dir: state.dir, cardDir: state.cardDir, vm: state.vm, starred: [...state.starred], done: [...state.done], missed: state.missed, fm: state.fm, tCount: state.tCount, vstar: state.vstar, tMode: state.tMode, streak: state.streak, prog: state.prog })); } catch (e) {}
 }
 /* chapters: any mix can be picked, like 2 and 4 */
 const isAll = () => state.chs.length === CHAPTERS.length;
@@ -480,7 +490,11 @@ function streakNow(){
   const s = state.streak, t = todayStr();
   return { days: s.last === t || s.last === yesterdayStr() ? (s.days || 0) : 0, today: s.date === t ? (s.today || 0) : 0, metToday: s.last === t };
 }
-function bump(n){
+/* progress: answers and right answers per chapter */
+function track(ch, ok){ ch = +ch; if (!state.chs.includes(ch) && state.chs.length === 1) ch = state.chs[0]; if (!(ch >= 1 && ch <= 60)) return; const p = state.prog[ch] || (state.prog[ch] = [0, 0]); p[0]++; if (ok) p[1]++; }
+function recCh(r){ try { return r ? missCh(r) : 0; } catch (e) { return 0; } }
+function bump(n, ok, rec, ch){
+  if (ok !== undefined) track(ch || recCh(rec) || maxCh(), !!ok);
   fixStreak();
   const s = state.streak, t = todayStr();
   if (s.date !== t){ s.date = t; s.today = 0; }
@@ -489,6 +503,11 @@ function bump(n){
   save();
 }
 function streakHTML(){
+  const cs = state.chs.filter(c => state.prog[c]), t = cs.reduce((a, c) => a + state.prog[c][0], 0), r = cs.reduce((a, c) => a + state.prog[c][1], 0);
+  if (!t) return '<span>Answer a question and your progress shows up here.</span>';
+  return '<span><b>' + t + '</b> ' + (t === 1 ? 'answer' : 'answers') + ' in ' + esc(chName()) + ', <b>' + Math.round(100 * r / t) + '%</b> right</span><button type="button" class="linkish" data-mode="progress">See all progress</button>';
+}
+function streakHTML0(){
   const s = streakNow(), pct = Math.min(100, 100 * s.today / GOAL);
   const run = s.days ? '<span><span aria-hidden="true">🔥</span> <b>' + s.days + '</b> ' + (s.days === 1 ? 'day' : 'days') + ' in a row' + (s.metToday ? '' : ', answer ' + GOAL + ' today to keep it') + '</span>' : '<span>Answer ' + GOAL + ' today to start a streak</span>';
   return run + '<span>' + (s.today >= GOAL ? '<span class="met">Goal met.</span> ' : '') + s.today + ' of ' + GOAL + ' answers today</span>' +
@@ -8322,6 +8341,39 @@ const VIEWS = {
 };
 
 /* ---------- render and events ---------- */
+/* a short lesson for each picked chapter sits above Sentences, Forms, and Cases */
+const LC = {}, lessonOpen = {};
+function lessonFor(c){
+  if (LC[c] !== undefined) return LC[c];
+  const keep = state.chs; state.chs = [c]; let h = '';
+  try { h = VIEWS.notes(); } catch (e) { h = ''; }
+  state.chs = keep;
+  h = h.replace(/^<div class="notes">/, '').replace(/<\/div>$/, '').replace(/<h3>Words<\/h3><div class="scroll"><table>[\s\S]*?<\/table><\/div>/g, '');
+  if (/undefined/.test(h)) h = '';
+  const m = h.match(/^<h2>([\s\S]*?)<\/h2>/);
+  LC[c] = m ? { title: m[1], body: h.slice(m[0].length) } : { title: 'Chapter ' + c, body: h };
+  return LC[c];
+}
+function lessonHTML(){
+  if (wordsOnly()) return '';
+  const cs = state.chs.slice().sort((a, b) => a - b);
+  if (cs.length > 3) return '';
+  return cs.map(c => { const L = lessonFor(c); if (!L.body.trim()) return '';
+    const open = lessonOpen[c] !== undefined ? lessonOpen[c] : cs.length === 1 && !(state.prog[c] && state.prog[c][0] >= 5);
+    return '<details class="lesson" data-lch="' + c + '"' + (open ? ' open' : '') + '><summary>Lesson: ' + L.title + '</summary><div class="notes lbody">' + L.body + '</div></details>'; }).join('');
+}
+['sentences','forms','cases'].forEach(m => { const f = VIEWS[m]; VIEWS[m] = function(){ return lessonHTML() + f.call(this); }; });
+document.addEventListener('toggle', e => { const d = e.target; if (d && d.classList && d.classList.contains('lesson')) lessonOpen[d.dataset.lch] = d.open; }, true);
+VIEWS.progress = function(){
+  const rows = CHAPTERS.filter(c => state.prog[c] && state.prog[c][0]);
+  if (!rows.length) return '<div class="notes progview"><h2>Your progress</h2><p>Nothing here yet. Practice any chapter, and how much you have practiced each one, and how well you did, shows up here.</p></div>';
+  const T = rows.reduce((a, c) => a + state.prog[c][0], 0), Rt = rows.reduce((a, c) => a + state.prog[c][1], 0);
+  return '<div class="notes progview"><h2>Your progress</h2><p><b>' + T + '</b> answers in ' + rows.length + (rows.length === 1 ? ' chapter' : ' chapters') + ', <b>' + Math.round(100 * Rt / T) + '%</b> right overall.</p><ol class="prog">' +
+    rows.map(c => { const p = state.prog[c], pct = Math.round(100 * p[1] / p[0]);
+      return '<li><div class="ph"><span class="pnum">Chapter ' + c + '</span><span class="ptop">' + (LESSONS[c - 1] || '') + '</span><span class="ppct">' + pct + '%</span></div>' +
+        '<div class="bar" role="img" aria-label="' + pct + ' percent right"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="pf"><span>' + p[1] + ' of ' + p[0] + ' right</span><button type="button" class="tool" data-go="' + c + '">Practice</button></div></li>'; }).join('') + '</ol></div>';
+};
 let modeOpen = false;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && modeOpen){ modeOpen = false; render(); const mb = $('#modeopen'); if (mb) mb.focus(); } });
 function render(focus){
@@ -8361,7 +8413,7 @@ function act(name, el){
       if (d && d.recs.length){ ex.added = d.recs.filter(x => !missFind(missKey(x))); d.recs.forEach(addMiss); if (d.note) ex.note = d.note; ex.tip = d.tip || null; }
       else { ex.added = missFind(missKey(ex.miss)) ? [] : [ex.miss]; addMiss(ex.miss); }
     }
-    bump();
+    bump(1, r.ok, ex.miss);
     if (r.ok && ex.onRight) ex.onRight();
     return render('[data-act="next"]');
   }
@@ -8498,7 +8550,7 @@ function act(name, el){
   }
   if (name === 'vshow' && R && R.ex){ R.ex.shown = true; return render('[data-act="vknew"]'); }
   if ((name === 'vknew' || name === 'vagain') && R && R.ex){
-    R.tried++; bump();
+    R.tried++; bump(1, name === 'vknew', R.ex.rec);
     if (name === 'vknew'){ R.right++; removeMiss(R.ex.rec); }
     rNext(name === 'vagain');
     return render('#ans, [data-act="vshow"], [data-act="reset"]');
@@ -8534,15 +8586,15 @@ document.addEventListener('click', e => {
     if (!where){ const again = [...document.querySelectorAll('.star.on-paper')].find(b => b.dataset.star === id); if (again) again.focus(); }
     return;
   }
-  if (t.dataset.kvoice){ if (KD && KD.item && KD.item.voice && !KD.picked){ KD.picked = t.dataset.kvoice; KD.tried++; if (KD.picked === KD.item.ans) KD.right++; bump(); render('[data-act="knext"]'); } return; }
-  if (t.dataset.kcase){ if (KD && KD.item && !KD.picked && !KD.pcase){ KD.pcase = t.dataset.kcase; if (KD.pcase !== USES[KD.item.use].cs){ KD.picked = 'case|wrong'; KD.tried++; bump(); render('[data-act="knext"]'); } else render('[data-use]'); } return; }
-  if (t.dataset.use){ if (KD && KD.item && !KD.picked){ KD.picked = t.dataset.use; KD.tried++; if (KD.picked.split('|')[0] === KD.item.use) KD.right++; bump(); render('[data-act="knext"]'); } return; }
+  if (t.dataset.kvoice){ if (KD && KD.item && KD.item.voice && !KD.picked){ KD.picked = t.dataset.kvoice; KD.tried++; if (KD.picked === KD.item.ans) KD.right++; bump(1, KD.picked === KD.item.ans, null, 19); render('[data-act="knext"]'); } return; }
+  if (t.dataset.kcase){ if (KD && KD.item && !KD.picked && !KD.pcase){ KD.pcase = t.dataset.kcase; if (KD.pcase !== USES[KD.item.use].cs){ KD.picked = 'case|wrong'; KD.tried++; bump(1, false, null, USES[KD.item.use].ch); render('[data-act="knext"]'); } else render('[data-use]'); } return; }
+  if (t.dataset.use){ if (KD && KD.item && !KD.picked){ KD.picked = t.dataset.use; KD.tried++; if (KD.picked.split('|')[0] === KD.item.use) KD.right++; bump(1, KD.picked.split('|')[0] === KD.item.use, null, USES[KD.item.use].ch); render('[data-act="knext"]'); } return; }
   if (t.dataset.pick){
     if (Q && !Q.picked){
       Q.picked = t.dataset.pick;
       const cur = Q.queue[0], rec = { t:'v', id: cur.id, dir: state.cardDir };
       if (Q.picked === cur.id) removeMiss(rec); else addMiss(rec);
-      bump();
+      bump(1, Q.picked === cur.id, rec);
       render('[data-act="lnext"]');
     }
     return;
@@ -8555,7 +8607,7 @@ document.addEventListener('click', e => {
       if (state.mode === 'review'){ R.tried++; if (ex.ok) R.right++; }
       else if (state.mode === 'test'){ if (ex.ok) T.right++; }
       else if (state.mode === 'forms'){ F.vTried = (F.vTried || 0) + 1; if (ex.ok) F.vRight = (F.vRight || 0) + 1; }
-      bump(); render('[data-act="qnext"]');
+      bump(1, ex.ok, ex.rec); render('[data-act="qnext"]');
     }
     return;
   }
@@ -8565,7 +8617,7 @@ document.addEventListener('click', e => {
     if (ex && ex.mc && !ex.picked){
       ex.picked = t.dataset.tpick; ex.ok = ex.picked === ex.rec.id;
       if (ex.ok){ T.right++; removeMiss(ex.rec); } else addMiss(ex.rec);
-      bump();
+      bump(1, ex.ok, ex.rec);
       render('[data-act="next"]');
     }
     return;
@@ -8587,7 +8639,7 @@ document.addEventListener('click', e => {
       if (ex.ok){ removeMiss(skill); if (inRev){ R.right++; removeMiss(ex.rec || skill); } else F.nRight = (F.nRight || 0) + 1; }
       else { skill.mix = nameOf(ex, ex.picked).replace(/"/g, ''); addMiss(skill); }
       if (inRev) R.tried++; else F.nTried = (F.nTried || 0) + 1;
-      bump(); render('[data-act="nnext"]');
+      bump(1, ex.ok, skill); render('[data-act="nnext"]');
     }
     return;
   }
@@ -8597,7 +8649,7 @@ document.addEventListener('click', e => {
       ex.picked = t.dataset.wpick; ex.ok = ex.picked === ex.item.job;
       if (ex.ok) removeMiss(ex.miss); else addMiss(ex.miss);
       if (inRev){ R.tried++; if (ex.ok) R.right++; } else { F.wTried = (F.wTried || 0) + 1; if (ex.ok) F.wRight = (F.wRight || 0) + 1; }
-      bump(); render('[data-act="wnext"]');
+      bump(1, ex.ok, ex.miss); render('[data-act="wnext"]');
     }
     return;
   }
@@ -8606,7 +8658,7 @@ document.addEventListener('click', e => {
     if (ex && ex.decl && !ex.picked){
       ex.picked = +t.dataset.dpick; ex.ok = ex.picked === NB[ex.rec.nom].d;
       R.tried++; if (ex.ok){ R.right++; removeMiss(ex.rec); }
-      bump(); render('[data-act="dnext"]');
+      bump(1, ex.ok, ex.rec); render('[data-act="dnext"]');
     }
     return;
   }
