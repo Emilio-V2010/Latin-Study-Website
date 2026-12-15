@@ -219,7 +219,7 @@ English, then in Latin, with endings practiced on unknown words.
 7.  **Done.** README for classmates.
 8.  **Done.** Automatic checks on every screen at phone (380 px) and
     laptop (1,100 px) widths: no errors and no sideways scrolling.
-9.  **To do.** Merge the `practice-focus` branch into `main` so the live
+9.  **Done.** Merged the `practice-focus` branch into `main` so the live
     link shows the final version.
 10. **To do.** Word list check with Mr. Mulligan and user testing
     (below).
@@ -283,10 +283,10 @@ English, then in Latin, with endings practiced on unknown words.
   December 14, 2026).
 - Known issue: most content is in named lists inside `index.html`, not
   in separate data files; only the dictionary is its own file.
-- The final version is on the `practice-focus` branch; `main` (the live
-  link) still has the prototype until it is merged.
+- The final version is on `main` (the live GitHub Pages link), merged
+  from the `practice-focus` branch on December 14, 2026.
 - Progress is saved in each student’s own browser; there is no sign-in.
-- Next: merge to `main`, then user testing and the word list check with
+- Next: user testing and the word list check with
   Mr. Mulligan.
 
 # Open questions for the client
