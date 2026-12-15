@@ -56,7 +56,10 @@ site now.
 - **Footer:** where the words and sentences come from, and the
   dictionary credit.
 - **Chapter picker:** sets the chapter for lessons, Sentences, Vocabulary (Jenney's words), Cases and Test. Grammar, Forms and Cases use their own "Choose what to practice" checkboxes. The picker
-  chapters once.
+  clumps the 60 chapters into six groups of ten (Chapters 1–10, 11–20,
+  and so on), laid out like the Settings menu. Tap a group to open it,
+  then tap chapters, or use "Pick all" to take the whole group at once.
+  Each group shows how many of its chapters are picked.
 
 # Page by page requirements
 
@@ -119,7 +122,9 @@ Every practice screen accepts answers with or without macrons (unless
 - **Worksheets:** six review sheets in the style of the class packets
   (prepositions and time, pronouns, passive and agent, infinitives,
   ablative of cause, imperfect and future), each with a rule box and
-  Parts A to E; score; Print this sheet. **Built.**
+  Parts A to E; new words every time a sheet is
+  opened, and a “New sheet with new words” button; score; Print this
+  sheet. **Built.**
 - **Rules:** 59 short rules of Latin grammar with examples and a
   Practice button. **Built.**
 - **Charts:** every ending chart (nouns, adjectives, all verb tenses,
@@ -169,7 +174,7 @@ English, then in Latin, with endings practiced on unknown words.
 
 ## Must have for the prototype (Dec 7)
 
-- [x] All 60 chapters selectable, with practice for every chapter
+- [x] All 60 chapters selectable (in groups of ten), with practice for every chapter
 - [x] Sentences, Vocabulary, Forms, and Cases working for chapters 1 to
   60
 - [x] Settings button that holds every screen
@@ -192,7 +197,7 @@ English, then in Latin, with endings practiced on unknown words.
 - [x] Practice options like Latin Tutorial (declension types, cases,
   deponents, timer, long marks, limitless mode)
 - [x] Build the word, Synopsis, Parse it
-- [x] Worksheets that can be printed
+- [x] Worksheets that can be printed, with new words each time
 - [x] Rules and Charts (locked during tests)
 - [x] Daily goal, streak, and accuracy per declension and conjugation
 - [x] Sentence length levels
@@ -282,11 +287,13 @@ English, then in Latin, with endings practiced on unknown words.
 - All screens in this spec are built and tested at phone (380 px) and
   laptop (1,100 px) widths, with no errors and no sideways scrolling, and
   every kind of answer is checked to grade correctly (last full check:
-  December 14, 2026).
+  December 15, 2026).
 - Known issue: most content is in named lists inside `index.html`, not
   in separate data files; only the dictionary is its own file.
 - The final version is on `main` (the live GitHub Pages link), merged
-  from the `practice-focus` branch on December 14, 2026.
+  from the `practice-focus` branch on December 14, 2026, and updated on
+  December 15, 2026 with the combined lesson box, chapter groups, and
+  worksheets with new words each time.
 - Progress is saved in each student’s own browser; there is no sign-in.
 - Next: user testing and the word list check with
   Mr. Mulligan.

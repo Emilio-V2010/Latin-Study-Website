@@ -15,7 +15,7 @@ Every practice page starts with a short lesson. If you pick more than one chapte
 - **Test:** a practice quiz with no hints.
 - **Review:** every wrong answer comes back until it is answered right.
 - **Progress:** a daily goal (10, 20, 30 or 50 answers) with a streak of days in a row, plus how many questions a student has answered in each chapter and what percent they got right, and attempts and accuracy for each declension and conjugation.
-- **Worksheets:** six review sheets in the style of the class packets (prepositions and time, pronouns, passive and agent, infinitives, ablative of cause, imperfect and future), each with a rule box and parts. They can be printed.
+- **Worksheets:** six review sheets in the style of the class packets (prepositions and time, pronouns, passive and agent, infinitives, ablative of cause, imperfect and future), each with a rule box and parts. Every time you open a sheet it uses new words (or tap **New sheet with new words**), so students practice the idea instead of memorizing answers. They can be printed.
 - **Rules:** short rules of Latin grammar, each with an example and a Practice button.
 - **Charts:** every ending chart (nouns, adjectives, verbs, sum) for reference. Charts and Rules are closed while a student is taking a test.
 
@@ -26,7 +26,7 @@ Answers are accepted with or without macrons. A student's progress and mistakes 
 - **Online:** https://emilio-v2010.github.io/Latin-Study-Website/ (GitHub Pages, from the `main` branch of this repository).
 - **On your own computer:** download this repository and double-click `index.html`. It opens in any web browser.
 
-Pick chapters with the **Chapters** button, then open a study mode from the **Settings** button.
+Pick chapters with the **Chapters** button. The 60 chapters are clumped into groups of ten (Chapters 1–10, 11–20, and so on), like the Settings menu: tap a group to open it, then tap chapters, or tap **Pick all** to take the whole group. Then open a study mode from the **Settings** button.
 
 ## How to update content
 
@@ -78,4 +78,4 @@ The dictionary comes from WORDS by William Whitaker, which is free for any use. 
 
 ## Last updated
 
-December 14, 2026
+December 15, 2026
