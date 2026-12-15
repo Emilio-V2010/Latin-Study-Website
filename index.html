@@ -442,6 +442,7 @@ footer p{margin:0; max-width:38rem}
 @media print{ header, footer, #modes, .chapters, .above, .wsbtns, .backline, #modeopen, .tabs, #streak{display:none !important} .wsopt{border:1px solid #999;background:#fff;color:#000} body{background:#fff} }
 .chart td.case, .chart th:first-child{width:4.2rem}
 .syn td.case, .syn th:first-child{width:7.5rem}
+.bdwords summary{cursor:pointer;font-weight:700;margin:.4rem 0}
 </style>
 </head>
 <body>
@@ -513,6 +514,8 @@ const state = {
   prog: saved.prog && typeof saved.prog === 'object' ? saved.prog : {},
   vall: saved.vall === undefined ? true : !!saved.vall,
   gm: saved.gm === 'la' ? 'la' : 'en',
+  kf: (() => { const d = { cases:['nominative','genitive','dative','accusative','ablative'], voice:true }, s0 = saved.kf && typeof saved.kf === 'object' ? saved.kf : {};
+    if (Array.isArray(s0.cases)) d.cases = ['nominative','genitive','dative','accusative','ablative','vocative','locative'].filter(c => s0.cases.includes(c)); if (typeof s0.voice === 'boolean') d.voice = s0.voice; return d; })(),
   gf: (() => { const d = { jobs:['S','V','DO'], qs:[], ideas:[] }, s0 = saved.gf && typeof saved.gf === 'object' ? saved.gf : {};
     ['jobs','qs','ideas'].forEach(k => { if (Array.isArray(s0[k])) d[k] = s0[k].filter(x => typeof x === 'string'); }); return d; })(),
   slen: ['all','short','medium','long'].includes(saved.slen) ? saved.slen : 'all',
@@ -540,7 +543,7 @@ const state = {
   streak: saved.streak && typeof saved.streak === 'object' ? saved.streak : { last:'', days:0, today:0 }
 };
 function save(){
-  try { localStorage.setItem(KEY, JSON.stringify({ fv: state.fv, chs: state.chs, mode: state.mode, dir: state.dir, cardDir: state.cardDir, vm: state.vm, starred: [...state.starred], done: [...state.done], missed: state.missed, fm: state.fm, tCount: state.tCount, vstar: state.vstar, tMode: state.tMode, streak: state.streak, prog: state.prog, ff: state.ff, vall: state.vall, gm: state.gm, gf: state.gf, slen: state.slen, sk: state.sk, wsBest: state.wsBest, gconcept: state.gconcept, km: state.km, goal: state.goal })); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify({ fv: state.fv, chs: state.chs, mode: state.mode, dir: state.dir, cardDir: state.cardDir, vm: state.vm, starred: [...state.starred], done: [...state.done], missed: state.missed, fm: state.fm, tCount: state.tCount, vstar: state.vstar, tMode: state.tMode, streak: state.streak, prog: state.prog, ff: state.ff, vall: state.vall, gm: state.gm, gf: state.gf, kf: state.kf, slen: state.slen, sk: state.sk, wsBest: state.wsBest, gconcept: state.gconcept, km: state.km, goal: state.goal })); } catch (e) {}
 }
 /* chapters: any mix can be picked, like 2 and 4 */
 const isAll = () => state.chs.length === CHAPTERS.length;
@@ -5755,7 +5758,7 @@ function makeSentEx(s, dirIn){
     nextLabel: s.gen ? 'Generate another' : 'Next sentence',
     extra: s.gen ? '<button type="button" class="btn quiet" data-act="generate">Generate another</button>' : '',
     onRight: () => { if (!s.gen){ state.done.add(dir + ':' + s.id); save(); } },
-    steps: toEn ? () => stepsHTML(s) : null,
+    steps: () => stepsHTML(s),
     diagnose: v => toEn ? diagEn(s, v, s.ch || maxCh()) : diagLa(s, v, s.ch || maxCh()),
     miss: s.gen
       ? { t:'g', dir, ch: s.ch || maxCh(), s: { gen:true, la:s.la, en:s.en, enTo:s.enTo, re:s.re } }
@@ -6270,14 +6273,42 @@ const USE_WEIGHT = { ns:1, do:1.2, pn:2, pt:3, ac:3, pw:3, gp:3, pf:3, io:3, mi:
    (subject, predicate nominative, direct object) do not crowd out the rest */
 let lastCaseUse = null;
 const CASE_EASY = { ns:0.3, pn:0.4, do:0.6 };
+const KSEEN = []; let KWANT = null;
 function makeCaseItem(){
-  if (maxCh() >= 19 && Math.random() < 0.3){ const vi = makeVoiceItem(); if (vi) return vi; }
-  return makeCaseItem0();
+  const kf = state.kf, wantVoice = kf.voice && (!kf.cases.length || Math.random() < 0.3);
+  if (wantVoice){ const vi = withCaseChapters(() => makeVoiceItem(), 19); if (vi) return vi; }
+  if (!kf.cases.length) return null;
+  /* the chapters must reach the first chapter that uses one of the checked cases */
+  const firstCh = c => Math.min(...Object.keys(USES).filter(u => USES[u].cs === c).map(u => USES[u].ch).concat([60]));
+  KWANT = pick(kf.cases); const need = firstCh(KWANT);
+  let it = null;
+  for (let t = 0; t < 6; t++){ it = withCaseChapters(() => makeCaseItem0(), need); if (it && !KSEEN.includes(it.s.la)) break; }
+  if (it){ KSEEN.push(it.s.la); if (KSEEN.length > 40) KSEEN.shift(); }
+  return it;
 }
+function withCaseChapters(fn, need){
+  if (maxCh() >= need) return fn();
+  const keep = state.chs, keepLen = state.slen; state.chs = Array.from({ length: need }, (_, j) => j + 1); state.slen = 'all';
+  try { return fn(); } finally { state.chs = keep; state.slen = keepLen; }
+}
+function kfPanel(){
+  const kf = state.kf, box = (v, label) => '<label class="ffc"><input type="checkbox" data-kf="' + v + '"' + (kf.cases.includes(v) ? ' checked' : '') + '> ' + label + '</label>';
+  return '<details class="sheet ffp"' + (kOpen ? ' open' : '') + '><summary>Choose what to practice</summary><div class="ffbody"><fieldset><legend>Cases <button type="button" class="linkish ffall" data-kfall="1">' + (kf.cases.length === 7 ? 'Clear all' : 'Select all') + '</button></legend><div class="ffg">' +
+    ['nominative','genitive','dative','accusative','ablative','vocative','locative'].map(c => box(c, cap(c))).join('') + '</div></fieldset>' +
+    '<fieldset><legend>Verbs</legend><div class="ffg"><label class="ffc"><input type="checkbox" data-kfvoice="1"' + (kf.voice ? ' checked' : '') + '> Active or passive?</label></div></fieldset>' +
+    '<p class="ffnote">Check as many as you want. If a case isn\'t in your chapters yet, the sentences use earlier chapters\' words.</p></div></details>';
+}
+let kOpen = false;
+document.addEventListener('change', e => { const t = e.target; if (!t || !t.dataset) return;
+  if (t.dataset.kfvoice){ state.kf.voice = t.checked; }
+  else if (t.dataset.kf){ const a = state.kf.cases, i = a.indexOf(t.dataset.kf); if (t.checked && i < 0) a.push(t.dataset.kf); if (!t.checked && i >= 0) a.splice(i, 1); }
+  else return;
+  kOpen = true; save(); if (KD){ KD.item = makeCaseItem(); KD.picked = null; KD.pcase = null; } render(); const el = document.querySelector(t.dataset.kf ? '[data-kf="' + t.dataset.kf + '"]' : '[data-kfvoice]'); if (el) el.focus(); });
 function makeCaseItem0(){
   const focus = isAll() ? 0 : one() || maxCh(), pool = [];
-  for (let t = 0; t < 200 && pool.length < 40; t++){
-    if (t >= 12 && pool.length >= 10) break;
+  const want = p => USES[p.c.tag.use] && (KWANT ? USES[p.c.tag.use].cs === KWANT : state.kf.cases.includes(USES[p.c.tag.use].cs)) && !KSEEN.includes(p.s.la);
+  for (let t = 0; t < 200 && pool.length < 60; t++){
+    if (t >= 16 && pool.filter(want).length >= 8) break;
     const s = genSentence();
     if (!s.tags || !s.tags.length) continue;
     const toks = s.la.split(' '), clean = x => x.replace(/[.?!,]/g, '').toLowerCase();
@@ -6286,6 +6317,10 @@ function makeCaseItem0(){
       .forEach(c => pool.push({ s, toks, c }));
   }
   if (!pool.length) return null;
+  const ok = pool.filter(p => USES[p.c.tag.use] && state.kf.cases.includes(USES[p.c.tag.use].cs) && !KSEEN.includes(p.s.la));
+  const okW = ok.filter(p => USES[p.c.tag.use].cs === KWANT);
+  const pool2 = okW.length ? okW : ok.length ? ok : pool.filter(p => USES[p.c.tag.use] && state.kf.cases.includes(USES[p.c.tag.use].cs));
+  if (!pool2.length) return null; pool.length = 0; pool2.forEach(p => pool.push(p));
   const uses = [...new Set(pool.map(x => x.c.tag.use))];
   const w = uses.map(u => (CASE_EASY[u] || 1) * (USES[u].ch === focus || (focus === 18 && u === 'ac') ? 2.5 : 1) * (u === lastCaseUse && uses.length > 1 ? 0.25 : 1));
   let r = Math.random() * w.reduce((x, y) => x + y, 0), use = uses[uses.length - 1];
@@ -7683,8 +7718,8 @@ function exHTML(ex){
   else if (ex.checked) fb = '<p class="bad"><strong>Not yet.</strong> ' + esc(ex.note || '') + ' A correct answer:' + model + '</p>' + (ex.tip && state.mode !== 'test' ? '<p class="tipline"><strong>What helps:</strong> ' + esc(ex.tip.text) + '</p>' : '');
   else if (ex.msg) fb = '<p>' + esc(ex.msg) + '</p>';
   const buttons = !ex.checked
-    ? '<button type="button" class="btn" data-act="check">Check answer</button>' + (ex.noHint ? '' : '<button type="button" class="btn quiet" data-act="hint">' + (ex.hintOpen ? 'Hide hint' : 'Show hint') + '</button>') + (ex.steps && !ex.noHint ? '<button type="button" class="btn quiet" data-act="steps">' + (ex.stepN ? 'Hide steps' : 'Step by step') + '</button>' : '') + (ex.extra || '')
-    : '<button type="button" class="btn" data-act="next">' + ex.nextLabel + '</button>' + (!ex.ok && ex.tip && state.mode !== 'test' ? '<button type="button" class="btn quiet" data-act="practice">Practice it now</button>' : '') + (ex.ok ? '' : '<button type="button" class="btn quiet" data-act="override">Count it as right</button>');
+    ? '<button type="button" class="btn" data-act="check">Check answer</button>' + (ex.noHint ? '' : '<button type="button" class="btn quiet" data-act="hint">' + (ex.hintOpen ? 'Hide hint' : 'Show hint') + '</button>') + (ex.steps && !ex.noHint ? '<button type="button" class="btn quiet" data-act="steps">' + (ex.stepN ? 'Hide the breakdown' : 'Break it down') + '</button>' : '') + (ex.extra || '')
+    : '<button type="button" class="btn" data-act="next">' + ex.nextLabel + '</button>' + (!ex.ok && ex.steps && state.mode !== 'test' ? '<button type="button" class="btn quiet" data-act="bd">' + (ex.bdOpen ? 'Hide the breakdown' : 'Break it down') + '</button>' : '') + (!ex.ok && ex.tip && state.mode !== 'test' ? '<button type="button" class="btn quiet" data-act="practice">Practice it now</button>' : '') + (ex.ok ? '' : '<button type="button" class="btn quiet" data-act="override">Count it as right</button>');
   return '<section class="tablet"><div class="wax">' +
     '<p class="task">' + esc(ex.task) + '</p>' +
     '<p class="big"' + (ex.lang ? ' lang="' + ex.lang + '"' : '') + '>' + esc(ex.show) + '</p>' +
@@ -7695,9 +7730,24 @@ function exHTML(ex){
     '<div class="row">' + buttons + '</div>' +
     '</div></section>' +
     (ex.hintOpen && !ex.checked ? '<div class="sheet hint">' + ex.hint + '</div>' : '') +
+    (ex.checked && !ex.ok && ex.bdOpen && ex.steps ? breakdownHTML(ex) : '') +
     (ex.stepN && !ex.checked ? (() => { const st = ex.stepList || (ex.stepList = ex.steps());
-      return '<div class="sheet hint steps"><h3>Step by step</h3><ol>' + st.slice(0, ex.stepN).map(x => '<li><strong>' + esc(x[0]) + '.</strong> ' + x[1] + '</li>').join('') + '</ol>' +
+      return '<div class="sheet hint steps"><h3>Break it down</h3><ol>' + st.slice(0, ex.stepN).map(x => '<li><strong>' + esc(x[0]) + '.</strong> ' + x[1] + '</li>').join('') + '</ol>' +
         (ex.stepN < st.length ? '<div class="row"><button type="button" class="btn paper" data-act="stepnext">Next step (' + (ex.stepN + 1) + ' of ' + st.length + ')</button></div>' : '<p class="count">Now type your translation above.</p>') + '</div>'; })() : '');
+}
+/* how far is an answer from the model? share of the model's main words the answer has */
+function farOff(v, model){
+  const stop = new Set(['the','a','an','of','to','in','on','and','is','are','was','were','be','been','by','with','for','at','from','it','he','she','they','we','you','i','his','her','their','our','not']);
+  const ws = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(w => w && !stop.has(w));
+  const m = ws(model), a = ws(v); if (!m.length) return false; if (!a.length) return true;
+  const stem = w => w.slice(0, Math.max(3, w.length - 3)), as = a.map(stem), hit = m.filter(w => as.includes(stem(w))).length;
+  return hit / m.length < 0.4;
+}
+function breakdownHTML(ex){
+  const st = ex.stepList || (ex.stepList = ex.steps());
+  return '<div class="sheet hint steps bdown"><h3>Break it down</h3><ol>' + st.map(x => '<li><strong>' + esc(x[0]) + '.</strong> ' + x[1] + '</li>').join('') + '</ol>' +
+    (ex.hint ? '<details class="bdwords"' + (ex.far ? ' open' : '') + '><summary>Every word, one at a time</summary>' + ex.hint + '</details>' : '') +
+    '<p><b>The whole sentence:</b> ' + (ex.modelLang ? '<span lang="la">' + esc(ex.model) + '</span>' : esc(ex.model)) + '</p></div>';
 }
 function doneHTML(line, label){
   return '<section class="tablet"><div class="wax"><p class="big" lang="la">Optimē!</p><p class="subline">' + esc(line) + '</p>' +
@@ -7892,12 +7942,12 @@ const VIEWS = {
     const max = maxCh(), open = Object.keys(USES).filter(u => USES[u].ch <= max), it = KD.item;
     const ref = '<details class="sheet ref"><summary>Every case use in your teacher\'s guide</summary><p>The drill covers the uses you have met by this chapter. The rest unlock as later chapters are added. Where the book teaches a use in a named chapter, that chapter is shown.</p>' +
       REF.map(g => '<h3>' + g[0] + '</h3><ul>' + g[1].map(u => '<li><strong>' + u[0] + '</strong>: ' + u[1] + (u[2] ? ' <small class="tagged">in the drill from chapter ' + USES[u[2]].ch + '</small>' : '') + (USE_LESSON[g[0] + '|' + u[0]] && !(u[2] && USES[u[2]].ch === USE_LESSON[g[0] + '|' + u[0]]) ? ' <small class="where">chapter ' + USE_LESSON[g[0] + '|' + u[0]] + ' in the book</small>' : '') + '</li>').join('') + '</ul>').join('') + '</details>';
-    if (!it) return '<div class="sheet"><p>No sentences to drill yet for this chapter.</p></div>' + ref;
+    if (!it) return kfPanel() + '<div class="sheet"><p>' + (state.kf.cases.length || state.kf.voice ? 'No sentence matched your boxes this time. Check more boxes, or tap a box again to try again.' : 'Check at least one box to start.') + '</p></div>' + ref;
     if (it.voice){
       const opts = ['active','passive'].concat(max >= 50 ? ['deponent'] : []), okv = KD.picked === it.ans, vb = VB[it.vkey];
       const sentV = it.toks.map((tk, i) => i === it.at || (it.aux && tk.replace(/[.?!,]/g, '') === it.aux && Math.abs(i - it.at) === 1) ? tk.replace(/[^.?!,]+/, m => '<mark class="hl">' + esc(m) + '</mark>') : esc(tk)).join(' ');
       const why = it.ans === 'deponent' ? L0(it.word + (it.aux ? ' ' + it.aux : '')) + ' is from ' + L0(vb.head) + ', a deponent verb: passive endings, but active meaning ("' + esc(simple(it.vkey, it.who, it.tn)) + '").' : it.ans === 'passive' ? L0(it.word + (it.aux ? ' ' + it.aux : '')) + ' is passive: ' + (it.aux ? 'the participle with a form of sum makes the perfect passive' : 'it has a passive ending (-r, -ris, -tur, -mur, -minī, -ntur)') + '. The subject receives the action: "' + esc(simpleP(it.vkey, it.who, it.tn)) + '".' : L0(it.word) + ' is active: the subject does the action ("' + esc(simple(it.vkey, it.who, it.tn)) + '").';
-      return '<div class="above"><p class="count">' + (KD.tried ? KD.right + ' of ' + KD.tried + ' right so far' : 'Name the voice of the marked verb.') + '</p></div>' +
+      return '<div class="above"><p class="count">' + (KD.tried ? KD.right + ' of ' + KD.tried + ' right so far' : 'Name the voice of the marked verb.') + '</p></div>' + kfPanel() +
         '<section class="tablet"><div class="wax"><p class="task">Is the marked verb active or passive?</p><p class="big" lang="la">' + sentV + '</p></div></section>' +
         '<p class="kstep"><small>Voice</small></p><div class="opts kcases">' + opts.map(o => { let cls = 'opt', mark = ''; if (KD.picked && o === it.ans){ cls += ' right'; mark = '<span aria-hidden="true">✓ </span>'; } else if (KD.picked && o === KD.picked){ cls += ' wrong'; mark = '<span aria-hidden="true">✗ </span>'; }
           return '<button type="button" class="' + cls + '" data-kvoice="' + o + '"' + (KD.picked ? ' disabled' : '') + '>' + mark + cap(o) + (o === 'deponent' ? ' <small>(passive form, active meaning)</small>' : '') + '</button>'; }).join('') + '</div>' +
@@ -7913,7 +7963,7 @@ const VIEWS = {
         if (KD.picked && x.code === it.use){ cls += ' right'; mark = '<span aria-hidden="true">✓ </span>'; }
         else if (KD.picked && id === KD.picked){ cls += ' wrong'; mark = '<span aria-hidden="true">✗ </span>'; }
         return '<button type="button" class="' + cls + '" data-use="' + id + '"' + (KD.picked ? ' disabled' : '') + ' title="' + esc((x.desc || '').replace(/<[^>]+>/g, '')) + '">' + mark + x.name + '</button>'; }).join('') : '';
-    return '<div class="above"><p class="count">' + (KD.tried ? KD.right + ' of ' + KD.tried + ' right so far' : 'Name the case, then the use, of the marked word.') + '</p></div>' +
+    return '<div class="above"><p class="count">' + (KD.tried ? KD.right + ' of ' + KD.tried + ' right so far' : 'Name the case, then the use, of the marked word.') + '</p></div>' + kfPanel() +
       '<section class="tablet"><div class="wax"><p class="task">' + (!KD.pcase ? 'Step 1: what case is the marked word?' : KD.pcase === rightCase && !KD.picked ? 'Step 2: it is ' + rightCase + '. How is it used?' : 'What case is the marked word, and how is it used?') + '</p><p class="big" lang="la">' + sent + '</p></div></section>' +
       '<p class="kstep"><small>Case</small></p><div class="opts kcases">' + caseBtns + '</div>' +
       (useBtns ? '<p class="kstep"><small>Use of the ' + rightCase + '</small></p><div class="opts">' + useBtns + '</div>' : '') +
@@ -9962,6 +10012,8 @@ function act(name, el){
       const d = ex.diagnose ? ex.diagnose(v) : null;
       if (d && d.recs.length){ ex.added = d.recs.filter(x => !missFind(missKey(x))); d.recs.forEach(addMiss); if (d.note) ex.note = d.note; ex.tip = d.tip || null; }
       else { ex.added = missFind(missKey(ex.miss)) ? [] : [ex.miss]; addMiss(ex.miss); }
+      /* too far off to point at one mistake: explain the whole sentence */
+      if (ex.steps && state.mode !== 'test'){ ex.far = farOff(v, ex.model); if (ex.far){ ex.bdOpen = true; ex.note = 'Your answer is quite far from the sentence, so here is the whole thing broken down, step by step.' + (d && d.note ? ' ' + d.note : ''); } }
     }
     bump(1, r.ok, ex.miss);
     if (r.ok && ex.onRight) ex.onRight();
@@ -9978,6 +10030,7 @@ function act(name, el){
     if (ex.onRight) ex.onRight();
     return render('[data-act="next"]');
   }
+  if (name === 'bd' && ex){ ex.bdOpen = !ex.bdOpen; return render(ex.bdOpen ? '.bdown' : '[data-act="bd"]'); }
   if (name === 'steps' && ex){ if (input) ex.input = input.value; ex.stepN = ex.stepN ? 0 : 1; return render(ex.stepN ? '[data-act="stepnext"]' : '[data-act="steps"]'); }
   if (name === 'stepnext' && ex){ if (input) ex.input = input.value; ex.stepN++; return render(ex.stepList && ex.stepN >= ex.stepList.length ? '#ans' : '[data-act="stepnext"]'); }
   if (name === 'practice' && ex && ex.tip){
@@ -10225,6 +10278,7 @@ document.addEventListener('click', e => {
   }
   if (t.dataset.mode){ modeOpen = false; if (t.dataset.mode === 'review') R = null; if (F) F.back = null; state.mode = t.dataset.mode; save(); return render(); }
   if (featClick(t)) return;
+  if (t.dataset.kfall){ const all = ['nominative','genitive','dative','accusative','ablative','vocative','locative']; state.kf.cases = state.kf.cases.length === all.length ? [] : all.slice(); kOpen = true; save(); if (KD){ KD.item = makeCaseItem(); KD.picked = null; KD.pcase = null; } return render('[data-kfall]'); }
   if (t.dataset.act === 'ffch'){ ffFromChapters(); save(); if (F){ F.ex = makeFormEx(); F.chart = null; F.build = null; F.syn = null; F.name = null; F.nv = null; } ffOpen = true; return render('[data-act="ffch"]'); }
   if (wsClick(t)) return;
   if (t.dataset.bpick !== undefined){ buildPick(t.dataset.bpick); return; }

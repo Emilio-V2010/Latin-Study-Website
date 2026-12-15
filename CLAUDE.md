@@ -55,7 +55,7 @@ site now.
   Charts.
 - **Footer:** where the words and sentences come from, and the
   dictionary credit.
-- **Chapter picker:** sets the chapter for lessons, Sentences, Vocabulary (Jenney's words), Cases and Test. Grammar and Forms use their own "Choose what to practice" checkboxes instead of chapters. The picker
+- **Chapter picker:** sets the chapter for lessons, Sentences, Vocabulary (Jenney's words), Cases and Test. Grammar, Forms and Cases use their own "Choose what to practice" checkboxes. The picker
   chapters once.
 
 # Page by page requirements
@@ -68,7 +68,9 @@ Every practice screen accepts answers with or without macrons (unless
   button. *Done when* every chapter 1 to 60 has a lesson and an English
   concept. **Built.**
 - **Sentences:** translate Latin to English or English to Latin, with
-  Step by step. Length switch: Short (3 to 4 words), Medium (5 to 7),
+  a Break it down button (every step: verb, subject, each word's job).
+  After a wrong answer, it says what went wrong (a tense, a word, an
+  ending); if the answer is far off, it shows the whole breakdown. Length switch: Short (3 to 4 words), Medium (5 to 7),
   Long (9 and up). Generate new sentences. *Done when* all 1,200+
   sentences grade correctly and generated sentences use only the chosen
   chapters. **Built.**
@@ -100,8 +102,10 @@ Every practice screen accepts answers with or without macrons (unless
     mode (auto next), Show declension or conjugation.
   - Accuracy, right in a row, and best streak.
   - *Done when* every box changes which questions appear. **Built.**
-- **Cases:** name the case and its use, or “Parse it” (tap any word:
-  part of speech, then case and number or tense and person). **Built.**
+- **Cases:** name the case and its use, or "Parse it" (tap any word:
+  part of speech, then case and number or tense and person). Checkboxes
+  pick any mix of cases (nominative to locative) and active or passive
+  verbs; recent sentences are not repeated. **Built.**
 - **Test:** a practice quiz with no hints; Mixed or Only my mistakes;
   score at the end; misses go to Review. Charts and Rules are locked
   during a test. **Built.**
