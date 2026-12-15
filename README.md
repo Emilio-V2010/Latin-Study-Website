@@ -4,7 +4,7 @@ Tabula is a free Latin practice website. Its main focus is translating and under
 
 ## What students can do
 
-Every practice page starts with a short lesson. Each lesson opens with **In English first**: the idea explained in English, because if you don't know a concept in English, the Latin is much harder. **Go into detail** opens a full English explanation, shows how Latin does it, and gives practice in English first, then in Latin.
+Every practice page starts with a short lesson. If you pick more than one chapter, their lessons are combined into one lesson box, with a **Show** menu to read all of them together or one chapter at a time. Each lesson opens with **In English first**: the idea explained in English, because if you don't know a concept in English, the Latin is much harder. **Go into detail** opens a full English explanation, shows how Latin does it, and gives practice in English first, then in Latin.
 
 - **Grammar:** find the subject, verb, direct object and other jobs in English sentences, then in Latin sentences. Some questions are trick questions with no subject or no object, like commands in English or Latin verbs whose ending already shows the subject. A "Choose what to practice" panel picks what comes up (subject, verb, direct object, indirect object, genitive, object of a preposition, and more), not the chapters.
 - **Sentences:** translate Latin to English or English to Latin, with a step-by-step explanation of each sentence and new sentences generated on demand. A **Length** switch picks Short (3 or 4 words), Medium (5 to 7), or Long (9 or more) sentences. **Break it down** explains the sentence step by step; after a wrong answer it explains what went wrong, or breaks down the whole sentence if the answer is far off.

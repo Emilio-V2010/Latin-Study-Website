@@ -342,6 +342,12 @@ footer p{margin:0; max-width:38rem}
 .lesson[open] summary{border-bottom:1px solid var(--line)}
 .lesson .lbody{display:block;width:100%;box-sizing:border-box;padding:.25rem 1rem 1rem;max-width:none;min-width:0;overflow-wrap:break-word}.lesson .scroll{width:100%;max-width:100%;overflow-x:auto}
 .lesson .lbody h3{margin-top:1rem}
+.lmenu{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.75rem 0 .5rem;padding:.5rem .75rem;background:var(--purple-soft);border-radius:8px}
+.lmenu label{font-weight:700}
+.lmenu select{flex:1 1 14rem;min-width:0;max-width:100%;min-height:44px;font:inherit;font-size:17px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:0 .9rem}
+.lmenu .lnav{display:flex;flex-wrap:wrap;gap:.5rem}
+.lesson .lbody h3.lch{font-family:var(--display);font-size:1.3rem;color:var(--purple);margin-top:1.25rem}
+hr.lsep{border:0;border-top:1px solid var(--line);margin:1.5rem 0 .5rem}
 .prog{list-style:none;padding:0;margin:1rem 0 0;display:grid;gap:.75rem}
 .prog li{border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:.75rem 1rem}
 .prog .ph{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.6rem;align-items:baseline}
@@ -8691,12 +8697,30 @@ function lessonFor(c){
 }
 function lessonHTML(){
   if (wordsOnly()) return '';
-  const cs = state.chs.slice().sort((a, b) => a - b);
-  if (cs.length > 3) return '';
-  return cs.map(c => { const L = lessonFor(c); if (!L.body.trim()) return '';
-    const open = lessonOpen[c] !== undefined ? lessonOpen[c] : cs.length === 1 && !(state.prog[c] && state.prog[c][0] >= 5);
-    return '<details class="lesson" data-lch="' + c + '"' + (open ? ' open' : '') + '><summary>Lesson: ' + L.title + '</summary><div class="notes lbody">' + engBox(c) + L.body + '</div></details>'; }).join('');
+  const cs = state.chs.slice().sort((a, b) => a - b).filter(c => lessonFor(c).body.trim());
+  if (!cs.length) return '';
+  /* one lesson box for every picked chapter, with a menu to read them all together or one at a time */
+  let v = state.lv;
+  if (v !== 'all' && !cs.includes(v)) v = cs.length <= 12 ? 'all' : cs[0];
+  if (v === 'all' && cs.length > 12) v = cs[0];
+  if (cs.length === 1) v = cs[0];
+  state.lv = v;
+  const show = v === 'all' ? cs : [v];
+  const name = cs.length === 1 ? lessonFor(cs[0]).title : isAll() ? 'All chapters (1 to ' + LAST + ')' : 'Chapters ' + (cs.length > 6 ? cs.slice(0, 5).join(', ') + ', and ' + (cs.length - 5) + ' more' : cs.slice(0, -1).join(', ') + ' and ' + cs[cs.length - 1]);
+  const open = lessonOpen.L !== undefined ? lessonOpen.L : cs.length <= 3 && !cs.every(c => state.prog[c] && state.prog[c][0] >= 5);
+  const menu = cs.length < 2 ? '' : '<div class="lmenu"><label for="lvsel">Show</label><select id="lvsel" data-lv="1">' +
+    (cs.length <= 12 ? '<option value="all"' + (v === 'all' ? ' selected' : '') + '>All ' + cs.length + ' chapters together</option>' : '') +
+    cs.map(c => '<option value="' + c + '"' + (v === c ? ' selected' : '') + '>Chapter ' + c + ': ' + lessonFor(c).title.replace(/<[^>]*>/g, '').replace(/^Chapter \d+[:.]?\s*/, '') + '</option>').join('') + '</select>' +
+    (v !== 'all' ? '<span class="lnav">' + (cs.indexOf(v) > 0 ? '<button type="button" class="btn quiet" data-lvgo="-1">◂ Chapter ' + cs[cs.indexOf(v) - 1] + '</button>' : '') + (cs.indexOf(v) < cs.length - 1 ? '<button type="button" class="btn quiet" data-lvgo="1">Chapter ' + cs[cs.indexOf(v) + 1] + ' ▸</button>' : '') + '</span>' : '') + '</div>';
+  const body = show.map(c => { const L = lessonFor(c);
+    return (show.length > 1 ? '<h3 class="lch">' + L.title + '</h3>' : '') + engBox(c) + L.body; }).join(show.length > 1 ? '<hr class="lsep">' : '');
+  return '<details class="lesson" data-lch="L"' + (open ? ' open' : '') + '><summary>Lesson: ' + name + '</summary><div class="notes lbody">' + menu + body + '</div></details>';
 }
+document.addEventListener('change', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.lv) return;
+  state.lv = t.value === 'all' ? 'all' : +t.value; lessonOpen.L = true; save(); render('#lvsel'); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lvgo]'); if (!b) return;
+  const cs = state.chs.slice().sort((a, b) => a - b).filter(c => lessonFor(c).body.trim()), i = cs.indexOf(state.lv) + +b.dataset.lvgo;
+  if (cs[i] !== undefined){ state.lv = cs[i]; lessonOpen.L = true; save(); render('#lvsel'); } });
 ['sentences','forms','cases'].forEach(m => { const f = VIEWS[m]; VIEWS[m] = function(){ return lessonHTML() + f.call(this); }; });
 document.addEventListener('toggle', e => { const d = e.target; if (d && d.classList && d.classList.contains('lesson')) lessonOpen[d.dataset.lch] = d.open; }, true);
 VIEWS.progress = function(){

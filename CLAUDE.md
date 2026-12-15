@@ -63,10 +63,12 @@ site now.
 Every practice screen accepts answers with or without macrons (unless
 “Require long marks” is on) and sends misses to Review.
 
-- **Lessons (top of Sentences, Forms, Cases):** a short lesson for the
-  chapter, starting with “In English first” and a “Go into detail”
-  button. *Done when* every chapter 1 to 60 has a lesson and an English
-  concept. **Built.**
+- **Lessons (top of Sentences, Forms, Cases):** one lesson box for the
+  chosen chapters, starting with “In English first” and a “Go into detail”
+  button. Picking several chapters combines them into one box, with a
+  Show menu: all together (up to 12 chapters) or one chapter at a time,
+  with next and back buttons. *Done when* every chapter 1 to 60 has a
+  lesson and an English concept. **Built.**
 - **Sentences:** translate Latin to English or English to Latin, with
   a Break it down button (every step: verb, subject, each word's job).
   After a wrong answer, it says what went wrong (a tense, a word, an
