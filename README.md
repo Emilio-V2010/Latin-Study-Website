@@ -78,4 +78,4 @@ The dictionary comes from WORDS by William Whitaker, which is free for any use. 
 
 ## Last updated
 
-December 13, 2026
+December 14, 2026
